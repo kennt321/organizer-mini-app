@@ -238,8 +238,25 @@ document.addEventListener("touchend", function(e){
   else goTab(state.tab - 1, -1);
 }, {passive:true});
 
+function backToRoot(){
+  if(state.tab === 2) closeFile();
+  else if(state.tab === 1) backToCommands();
+}
+function refreshCurrent(){
+  if(state.tab === 0){ state.todayLoaded = false; loadToday(); }
+  else if(state.tab === 1){ state.cmdsLoaded = false; loadCommands(); }
+  else { state.treeLoaded = false; loadTree(); }
+}
 document.querySelectorAll("nav button").forEach(function(b){
-  b.addEventListener("click", function(){ goTab(+b.dataset.tab); });
+  b.addEventListener("click", function(){
+    var idx = +b.dataset.tab;
+    if(idx === state.tab){
+      if(state.screen){ backToRoot(); }
+      else { refreshCurrent(); }
+    } else {
+      goTab(idx);
+    }
+  });
 });
 
 /* ---------- кнопка «назад» ---------- */
@@ -295,7 +312,6 @@ var COMMANDS = [
   { id:"location", ic:"📍", t:"Где я", s:"Текущее место и куда дальше", file:"location", accent:"74,222,128" },
   { id:"pdd", ic:"🚦", t:"Билеты ПДД", s:"Следующее окно для повторения", file:"pdd", accent:"250,204,21" },
   { id:"remind", ic:"⏰", t:"Напоминание", s:"Поставить через бота", file:null, accent:"248,113,113" },
-  { id:"plan", ic:"📋", t:"План на день", s:"Вся сетка на сегодня", file:"plan", accent:"192,132,252" },
   { id:"card", ic:"🃏", t:"Карточка дня", s:"Факты и договорённости дня", file:"card", accent:"94,234,212" }
 ];
 function loadCommands(){
