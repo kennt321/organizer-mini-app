@@ -22,11 +22,6 @@ header {
   flex: 0 0 auto; padding: calc(14px + env(safe-area-inset-top)) 20px 12px;
   display: flex; align-items: center; gap: 14px; min-height: 64px;
 }
-header .back {
-  width: 44px; height: 44px; border-radius: 14px; border: 1px solid #2a2d37;
-  background: #1b1d24; color: #c7cdd8; font-size: 24px; display: none;
-  align-items: center; justify-content: center; cursor: pointer;
-}
 header h1 { font-size: 23px; font-weight: 700; letter-spacing: -0.01em; flex: 1; }
 header .hint { font-size: 13px; color: #6b7280; }
 
@@ -34,7 +29,7 @@ header .hint { font-size: 13px; color: #6b7280; }
 #screens { flex: 1 1 auto; position: relative; overflow: hidden; }
 .screen {
   position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  padding: 6px 20px calc(24px + env(safe-area-inset-bottom));
+  padding: 6px 20px calc(96px + env(safe-area-inset-bottom));
   transition: transform .24s cubic-bezier(.2,.7,.2,1);
   will-change: transform;
 }
@@ -55,6 +50,20 @@ nav button {
 }
 nav button .ic { font-size: 26px; line-height: 1; }
 nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
+
+/* кнопка «назад» — снизу справа */
+.fab {
+  position: fixed; right: 16px; z-index: 60;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #2a3550; border: 1.5px solid rgba(91,141,239,.55); color: #fff;
+  font-size: 30px; line-height: 1; display: none;
+  align-items: center; justify-content: center;
+  box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer;
+  transition: transform .12s ease;
+}
+.fab.show { display: flex; }
+.fab:active { transform: scale(.9); }
 
 /* дерево проекта */
 .folder { margin-bottom: 8px; }
@@ -133,7 +142,6 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 <body>
 <div id="app">
   <header>
-    <div class="back" id="back">‹</div>
     <h1 id="title">Органайзер</h1>
     <div class="hint" id="hint"></div>
   </header>
@@ -147,6 +155,7 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
     <button data-tab="1"><span class="ic">⚡</span>Команды</button>
     <button data-tab="2"><span class="ic">🗂</span>Проект</button>
   </nav>
+  <button class="fab" id="fabBack">‹</button>
 </div>
 <script>
 "use strict";
@@ -156,11 +165,12 @@ function safeArea(){ try { if (MAX && MAX.ready) MAX.ready(); } catch(e){} }
 
 var TABS = ["Сегодня", "Команды", "Проект"];
 var ORDER = ["today","commands","project"];
-var state = { tab: 0, openFile: null, screen: null };
+var N = TABS.length;
+var state = { tab: 0, screen: null };
 
 var $ = function(s){ return document.querySelector(s); };
 var screens = { today: $("#scr-today"), commands: $("#scr-commands"), project: $("#scr-project") };
-var backBtn = $("#back"), title = $("#title"), hint = $("#hint");
+var fabBack = $("#fabBack"), title = $("#title"), hint = $("#hint");
 
 /* ---------- md-рендер ---------- */
 function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -193,12 +203,12 @@ function renderMd(src){
   return html.join("\n");
 }
 
-/* ---------- табы / свайпы ---------- */
-function setTab(i, dir){
-  if(i<0||i>2||i===state.tab) return;
-  var from = state.tab, to = i;
-  if(dir===undefined) dir = to>from ? 1 : -1;
-  for(var k=0;k<3;k++){
+/* ---------- замкнутая рулетка: табы ---------- */
+function goTab(i, dir){
+  var to = ((i % N) + N) % N;
+  if(to === state.tab) return;
+  if(dir===undefined) dir = (to>state.tab ? (to-state.tab<N/2?1:-1) : (state.tab-to<N/2?-1:1));
+  for(var k=0;k<N;k++){
     var el = screens[ORDER[k]];
     el.className = "screen";
     if(k<to) el.classList.add("left");
@@ -208,8 +218,8 @@ function setTab(i, dir){
   state.tab = to;
   document.querySelectorAll("nav button").forEach(function(b){ b.classList.toggle("on", +b.dataset.tab===to); });
   title.textContent = TABS[to]; hint.textContent = "";
-  backBtn.style.display = "none";
-  state.openFile = null;
+  fabBack.classList.remove("show");
+  state.screen = null;
   if(to===0 && !state.todayLoaded) loadToday();
   if(to===1 && !state.cmdsLoaded) loadCommands();
   if(to===2 && !state.treeLoaded) loadTree();
@@ -223,14 +233,21 @@ document.addEventListener("touchend", function(e){
   var dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
   touch = null;
   if(Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
-  if(state.screen){ if(dx > 0) closeFile(); return; }
-  if(dx < 0) setTab(state.tab+1, 1);
-  else setTab(state.tab-1, -1);
+  if(state.screen){ if(dx > 0) goBack(); return; }
+  if(dx < 0) goTab(state.tab + 1, 1);
+  else goTab(state.tab - 1, -1);
 }, {passive:true});
 
 document.querySelectorAll("nav button").forEach(function(b){
-  b.addEventListener("click", function(){ setTab(+b.dataset.tab); });
+  b.addEventListener("click", function(){ goTab(+b.dataset.tab); });
 });
+
+/* ---------- кнопка «назад» ---------- */
+function goBack(){
+  if(state.screen === "file"){ closeFile(); }
+  else if(state.screen === "command"){ backToCommands(); }
+}
+fabBack.addEventListener("click", function(){ goBack(); });
 
 /* ---------- Проект: дерево ---------- */
 state.treeLoaded = false;
@@ -257,7 +274,7 @@ function loadTree(){
 
 function openFile(path){
   state.screen = "file";
-  backBtn.style.display = "flex"; hint.textContent = "";
+  fabBack.classList.add("show"); hint.textContent = "";
   title.textContent = path.replace(/\.md$/,"").split("/").pop();
   screens.project.innerHTML = '<div class="md"><div class="loading">Загрузка…</div></div>';
   fetch("md/"+path).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
@@ -267,10 +284,9 @@ function openFile(path){
 }
 function closeFile(){
   state.screen = null; state.treeLoaded = false;
-  backBtn.style.display = "none"; title.textContent = TABS[state.tab];
+  fabBack.classList.remove("show"); title.textContent = TABS[state.tab];
   loadTree();
 }
-backBtn.addEventListener("click", function(){ closeFile(); });
 
 /* ---------- Команды ---------- */
 state.cmdsLoaded = false;
@@ -295,23 +311,24 @@ function loadCommands(){
 }
 function runCommand(id){
   var c = COMMANDS.filter(function(x){ return x.id===id; })[0];
+  state.screen = "command";
+  fabBack.classList.add("show");
+  title.textContent = c.t; hint.textContent = "";
   if(id === "remind"){
-    showResult(screens.commands, "Напоминание", '<div class="empty">Напишите боту «напомни [текст] в [время]» — поставит сам.</div>');
+    screens.commands.innerHTML = '<div class="result"><h2>'+esc(c.t)+'</h2><div class="empty">Напишите боту «напомни [текст] в [время]» — поставит сам.</div></div>';
+    haptic("impact");
     return;
   }
-  if(!c.file){ return; }
-  title.textContent = c.t; hint.textContent = "";
-  var scr = (state.tab===1) ? screens.commands : screens.today;
-  scr.innerHTML = '<div class="loading">Загрузка…</div>';
+  screens.commands.innerHTML = '<div class="loading">Загрузка…</div>';
   fetch("data/"+c.file+".json").then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
-    scr.innerHTML = renderResult(d);
-  }).catch(function(){ scr.innerHTML = '<div class="empty">Данные не подключены (придут через защищённый API)</div>'; });
+    screens.commands.innerHTML = renderResult(d);
+  }).catch(function(){ screens.commands.innerHTML = '<div class="empty">Данные не подключены (придут через защищённый API)</div>'; });
   haptic("impact");
 }
-function showResult(scr, titleText, html){
-  title.textContent = titleText; hint.textContent = "";
-  scr.innerHTML = '<div class="result"><h2>'+esc(titleText)+'</h2>'+html+'</div>';
-  haptic("impact");
+function backToCommands(){
+  state.screen = null; state.cmdsLoaded = false;
+  fabBack.classList.remove("show"); title.textContent = TABS[state.tab];
+  loadCommands();
 }
 function renderResult(d){
   var h = '<div class="result"><h2>'+esc(d.title||"")+'</h2>';
