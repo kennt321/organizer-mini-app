@@ -137,6 +137,10 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 
 .empty { color: #6b7280; text-align: center; padding: 44px 10px; font-size: 15px; }
 .loading { color: #6b7280; text-align: center; padding: 34px 10px; font-size: 15px; }
+nav button.tst { flex: .6; font-size: 12px; }
+nav button.tst .ic { font-size: 20px; }
+.testbox { text-align: center; padding-top: 60px; font-size: 20px; color: #c7cdd8; }
+.testbox .num { font-size: 64px; font-weight: 700; color: #5b8def; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -149,11 +153,17 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
     <section class="screen active" id="scr-today"></section>
     <section class="screen right" id="scr-commands"></section>
     <section class="screen right" id="scr-project"></section>
+    <section class="screen right" id="scr-test1"><div class="testbox"><div class="num">1</div>Тестовый экран — проверка рулетки</div></section>
+    <section class="screen right" id="scr-test2"><div class="testbox"><div class="num">2</div>Тестовый экран — проверка рулетки</div></section>
+    <section class="screen right" id="scr-test3"><div class="testbox"><div class="num">3</div>Тестовый экран — проверка рулетки</div></section>
   </div>
   <nav>
     <button data-tab="0" class="on"><span class="ic">📅</span>Сегодня</button>
     <button data-tab="1"><span class="ic">⚡</span>Команды</button>
     <button data-tab="2"><span class="ic">🗂</span>Проект</button>
+    <button data-tab="3" class="tst"><span class="ic">1</span>Тест 1</button>
+    <button data-tab="4" class="tst"><span class="ic">2</span>Тест 2</button>
+    <button data-tab="5" class="tst"><span class="ic">3</span>Тест 3</button>
   </nav>
   <button class="fab" id="fabBack">‹</button>
 </div>
@@ -163,13 +173,13 @@ var MAX = (function(){ try { return window.WebApp || null; } catch(e){ return nu
 function haptic(t){ try { MAX && MAX.HapticFeedback && MAX.HapticFeedback[t] && MAX.HapticFeedback[t]("light"); } catch(e){} }
 function safeArea(){ try { if (MAX && MAX.ready) MAX.ready(); } catch(e){} }
 
-var TABS = ["Сегодня", "Команды", "Проект"];
-var ORDER = ["today","commands","project"];
+var TABS = ["Сегодня", "Команды", "Проект", "Тест 1", "Тест 2", "Тест 3"];
+var ORDER = ["today","commands","project","test1","test2","test3"];
 var N = TABS.length;
 var state = { tab: 0, screen: null };
 
 var $ = function(s){ return document.querySelector(s); };
-var screens = { today: $("#scr-today"), commands: $("#scr-commands"), project: $("#scr-project") };
+var screens = { today: $("#scr-today"), commands: $("#scr-commands"), project: $("#scr-project"), test1: $("#scr-test1"), test2: $("#scr-test2"), test3: $("#scr-test3") };
 var fabBack = $("#fabBack"), title = $("#title"), hint = $("#hint");
 
 /* ---------- md-рендер ---------- */
