@@ -43,8 +43,7 @@ nav {
   flex: 0 0 auto; display: flex; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid #1f2128; background: #141519;
   overflow-x: auto; -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
-  scroll-snap-type: x proximity; scrollbar-width: none;
+  touch-action: pan-x; scrollbar-width: none;
 }
 nav::-webkit-scrollbar { display: none; }
 nav button {
@@ -52,7 +51,7 @@ nav button {
   min-height: 58px; border-radius: 18px; border: 1px solid transparent;
   background: transparent; color: #8b93a3; font-size: 13px; font-weight: 600;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  cursor: pointer; transition: .15s; scroll-snap-align: center;
+  cursor: pointer; transition: .15s;
 }
 nav button .ic { font-size: 20px; line-height: 1; }
 nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
@@ -161,14 +160,7 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
     <section class="screen right" id="scr-test2"><div class="testbox"><div class="num">2</div>Тестовый экран — проверка рулетки</div></section>
     <section class="screen right" id="scr-test3"><div class="testbox"><div class="num">3</div>Тестовый экран — проверка рулетки</div></section>
   </div>
-  <nav>
-    <button data-tab="0" class="on"><span class="ic">📅</span>Сегодня</button>
-    <button data-tab="1"><span class="ic">⚡</span>Команды</button>
-    <button data-tab="2"><span class="ic">🗂</span>Проект</button>
-    <button data-tab="3" class="tst"><span class="ic">1</span>Тест 1</button>
-    <button data-tab="4" class="tst"><span class="ic">2</span>Тест 2</button>
-    <button data-tab="5" class="tst"><span class="ic">3</span>Тест 3</button>
-  </nav>
+  <nav></nav>
   <button class="fab" id="fabBack">‹</button>
 </div>
 <script>
@@ -218,10 +210,54 @@ function renderMd(src){
 }
 
 /* ---------- замкнутая рулетка: табы ---------- */
+var ICONS = ["📅", "⚡", "🗂", "1", "2", "3"];
+var COPY = 5, HOME = 2;   /* лента табов = 5 копий набора, «дом» — средняя копия */
+var nav = $("nav"), tabStep = 0;
+
+function buildNav(){
+  var html = "";
+  for(var c=0; c<COPY; c++){
+    for(var i=0; i<N; i++){
+      html += '<button data-tab="'+i+'"><span class="ic">'+ICONS[i]+'</span>'+TABS[i]+'</button>';
+    }
+  }
+  nav.innerHTML = html;
+  tabStep = nav.querySelector("button").offsetWidth + 8;   /* таб + зазор */
+  nav.scrollLeft = HOME * N * tabStep;                      /* старт с «дома» */
+  setActiveTab(state.tab);
+  nav.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      var idx = +b.dataset.tab;
+      if(idx === state.tab){
+        if(state.screen){ backToRoot(); } else { refreshCurrent(); }
+      } else {
+        goTab(idx);
+      }
+    });
+  });
+}
+
+function setActiveTab(t){
+  nav.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", +b.dataset.tab===t); });
+}
+
+/* бесконечность: подъезжая к краю — бесшовно перепрыгиваем на набор */
+nav.addEventListener("scroll", function(){
+  var L = N * tabStep;
+  var x = nav.scrollLeft;
+  if(x < (HOME - 0.5) * L){ nav.scrollLeft += L; }
+  else if(x > (HOME + 0.5) * L){ nav.scrollLeft -= L; }
+}, {passive:true});
+
 function goTab(i, dir){
   var to = ((i % N) + N) % N;
   if(to === state.tab) return;
-  if(dir===undefined) dir = (to>state.tab ? (to-state.tab<N/2?1:-1) : (state.tab-to<N/2?-1:1));
+  var delta;
+  if(dir !== undefined){ delta = dir; }
+  else {
+    delta = (to - state.tab + N) % N;
+    if(delta > N/2) delta -= N;          /* кратчайший путь по кругу */
+  }
   for(var k=0;k<N;k++){
     var el = screens[ORDER[k]];
     el.className = "screen";
@@ -230,9 +266,8 @@ function goTab(i, dir){
     else el.classList.add("active");
   }
   state.tab = to;
-  document.querySelectorAll("nav button").forEach(function(b){ b.classList.toggle("on", +b.dataset.tab===to); });
-  var nb = document.querySelector('nav button[data-tab="'+to+'"]');
-  if(nb) nb.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  setActiveTab(to);
+  nav.scrollBy({ left: -delta * tabStep, behavior: "smooth" });   /* инкрементально, в заданном направлении */
   title.textContent = TABS[to]; hint.textContent = "";
   fabBack.classList.remove("show");
   state.screen = null;
@@ -277,18 +312,6 @@ function refreshCurrent(){
   else if(state.tab === 1){ state.cmdsLoaded = false; loadCommands(); }
   else { state.treeLoaded = false; loadTree(); }
 }
-document.querySelectorAll("nav button").forEach(function(b){
-  b.addEventListener("click", function(){
-    var idx = +b.dataset.tab;
-    if(idx === state.tab){
-      if(state.screen){ backToRoot(); }
-      else { refreshCurrent(); }
-    } else {
-      goTab(idx);
-    }
-  });
-});
-
 /* ---------- кнопка «назад» ---------- */
 function goBack(){
   if(state.screen === "file"){ closeFile(); }
@@ -410,6 +433,7 @@ function loadToday(){
 }
 
 safeArea();
+buildNav();
 loadToday();
 </script>
 </body>
