@@ -1,66 +1,335 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Органайзер</title>
-  <script src="https://st.max.ru/js/max-web-app.js"></script>
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: #0f1013;
-      color: #eef0f4;
-      display: flex; align-items: center; justify-content: center;
-      padding: 24px; -webkit-tap-highlight-color: transparent;
-    }
-    .card {
-      max-width: 420px; width: 100%; text-align: center;
-      background: #1b1d24; border: 1px solid #2a2d37;
-      border-radius: 24px; padding: 40px 28px;
-    }
-    .emoji { font-size: 56px; line-height: 1; margin-bottom: 20px; }
-    h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-    .sub { margin-top: 10px; font-size: 16px; color: #9aa1ae; }
-    .user { margin-top: 18px; font-size: 15px; color: #c7cdd8; }
-    .stub {
-      margin-top: 28px; padding: 14px 16px; border-radius: 14px;
-      background: #232631; border: 1px dashed #3a3f4d;
-      font-size: 13.5px; color: #8b93a3; line-height: 1.5;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Органайзер</title>
+<script src="https://st.max.ru/js/max-web-app.js"></script>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: #0f1013; color: #eef0f4;
+  overflow: hidden; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none;
+}
+#app { height: 100%; display: flex; flex-direction: column; }
+
+/* шапка */
+header {
+  flex: 0 0 auto; padding: calc(12px + env(safe-area-inset-top)) 20px 12px;
+  display: flex; align-items: center; gap: 12px; min-height: 58px;
+}
+header .back {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid #2a2d37;
+  background: #1b1d24; color: #c7cdd8; font-size: 20px; display: none;
+  align-items: center; justify-content: center; cursor: pointer;
+}
+header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; flex: 1; }
+header .hint { font-size: 12px; color: #6b7280; }
+
+/* экраны */
+#screens { flex: 1 1 auto; position: relative; overflow: hidden; }
+.screen {
+  position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 4px 20px calc(20px + env(safe-area-inset-bottom));
+  transition: transform .22s cubic-bezier(.2,.7,.2,1);
+  will-change: transform;
+}
+.screen.left  { transform: translateX(-100%); }
+.screen.right { transform: translateX(100%); }
+.screen.active { transform: translateX(0); }
+
+/* табы */
+nav {
+  flex: 0 0 auto; display: flex; gap: 6px; padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid #1f2128; background: #141519;
+}
+nav button {
+  flex: 1; min-height: 48px; border-radius: 14px; border: 1px solid transparent;
+  background: transparent; color: #8b93a3; font-size: 13px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  cursor: pointer; transition: .15s;
+}
+nav button .ic { font-size: 20px; line-height: 1; }
+nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
+
+/* дерево проекта */
+.folder { margin-bottom: 6px; }
+.folder > .frow {
+  display: flex; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 14px;
+  cursor: pointer; font-weight: 600; font-size: 15px;
+}
+.folder > .frow:active, .file:active { background: #1e2129; }
+.folder > .frow .chev { margin-left: auto; color: #6b7280; transition: .15s; }
+.folder.open > .frow .chev { transform: rotate(90deg); }
+.folder .files { display: none; padding-left: 14px; border-left: 1px solid #262932; margin-left: 18px; }
+.folder.open .files { display: block; }
+.file {
+  display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px;
+  cursor: pointer; font-size: 14.5px; color: #c7cdd8;
+}
+.file .doc { color: #5b8def; font-size: 16px; }
+
+/* md-рендер */
+.md { line-height: 1.55; font-size: 15px; color: #d6dae2; user-select: text; -webkit-user-select: text; }
+.md h1, .md h2, .md h3, .md h4 { margin: 20px 0 10px; font-weight: 700; letter-spacing: -0.01em; }
+.md h1 { font-size: 22px; } .md h2 { font-size: 19px; } .md h3 { font-size: 17px; }
+.md h4 { font-size: 15.5px; color: #c7cdd8; }
+.md p { margin: 8px 0; }
+.md ul, .md ol { margin: 8px 0; padding-left: 20px; }
+.md li { margin: 4px 0; }
+.md code { background: #232631; border-radius: 6px; padding: 1px 6px; font-size: 13px; color: #e8b66b; }
+.md pre { background: #17181d; border: 1px solid #262932; border-radius: 12px; padding: 14px; overflow-x: auto; margin: 12px 0; }
+.md pre code { background: none; padding: 0; color: #d6dae2; }
+.md a { color: #5b8def; text-decoration: none; }
+.md blockquote { border-left: 3px solid #343847; padding-left: 12px; color: #9aa1ae; margin: 12px 0; }
+.md hr { border: none; border-top: 1px solid #262932; margin: 16px 0; }
+.md strong { color: #fff; }
+
+/* команды */
+.cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.cmd {
+  min-height: 86px; border-radius: 16px; border: 1px solid #2a2d37; background: #1b1d24;
+  padding: 14px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px;
+  transition: .15s;
+}
+.cmd:active { background: #232631; }
+.cmd .ic { font-size: 24px; }
+.cmd .t { font-size: 14.5px; font-weight: 600; color: #eef0f4; }
+.cmd .s { font-size: 12px; color: #8b93a3; line-height: 1.35; }
+
+/* результат команды / сегодня */
+.result h2 { font-size: 17px; margin-bottom: 12px; }
+.card {
+  background: #1b1d24; border: 1px solid #2a2d37; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px;
+}
+.card .row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #22242c; }
+.card .row:last-child { border-bottom: none; }
+.card .time { color: #5b8def; font-variant-numeric: tabular-nums; font-size: 13px; min-width: 52px; }
+.card .txt { font-size: 14.5px; color: #e2e6ee; }
+.card .muted { color: #9aa1ae; font-size: 13px; }
+.empty { color: #6b7280; text-align: center; padding: 40px 10px; font-size: 14px; }
+.loading { color: #6b7280; text-align: center; padding: 30px 10px; font-size: 14px; }
+</style>
 </head>
 <body>
-  <main class="card">
-    <div class="emoji">👋</div>
-    <h1 id="title">Привет!</h1>
-    <p class="sub">Я — мини-приложение Органайзера</p>
-    <p class="user" id="user"></p>
-    <div class="stub">
-      Это заглушка. Скоро здесь появится полезный интерфейс.<br>
-      Запущено из MAX · v0.1
-    </div>
-  </main>
+<div id="app">
+  <header>
+    <div class="back" id="back">‹</div>
+    <h1 id="title">Органайзер</h1>
+    <div class="hint" id="hint"></div>
+  </header>
+  <div id="screens">
+    <section class="screen active" id="scr-project"></section>
+    <section class="screen right" id="scr-commands"></section>
+    <section class="screen right" id="scr-today"></section>
+  </div>
+  <nav>
+    <button data-tab="0" class="on"><span class="ic">🗂</span>Проект</button>
+    <button data-tab="1"><span class="ic">⚡</span>Команды</button>
+    <button data-tab="2"><span class="ic">📅</span>Сегодня</button>
+  </nav>
+</div>
+<script>
+"use strict";
+var MAX = (function(){ try { return window.WebApp || null; } catch(e){ return null; } })();
+function haptic(t){ try { MAX && MAX.HapticFeedback && MAX.HapticFeedback[t] && MAX.HapticFeedback[t]("light"); } catch(e){} }
+function safeArea(){ try { if (MAX && MAX.ready) MAX.ready(); } catch(e){} }
 
-  <script>
-    // MAX Bridge: window.WebApp доступен только внутри мессенджера MAX.
-    // В обычном браузере его нет — показываем общее приветствие.
-    try {
-      if (window.WebApp) {
-        var user = (window.WebApp.initDataUnsafe && window.WebApp.initDataUnsafe.user) || {};
-        var name = user.first_name || user.username || '';
-        if (name) {
-          document.getElementById('user').textContent = 'Рад видеть, ' + name + '!';
-          document.getElementById('title').textContent = 'Привет, ' + name + '!';
-        }
-      } else {
-        document.getElementById('user').textContent = 'Открой меня из чата с ботом.';
-      }
-    } catch (e) {
-      document.getElementById('user').textContent = '';
-    }
-  </script>
+var TABS = ["Проект", "Команды", "Сегодня"];
+var state = { tab: 0, folderOpen: {}, openFile: null, screen: null };
+
+var $ = function(s){ return document.querySelector(s); };
+var screens = { project: $("#scr-project"), commands: $("#scr-commands"), today: $("#scr-today") };
+var backBtn = $("#back"), title = $("#title"), hint = $("#hint");
+
+/* ---------- md-рендер ---------- */
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function inline(s){
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+function renderMd(src){
+  var lines = src.split("\n"), html = [], list = null, inCode = false, buf = [];
+  function flushList(){ if(list){ html.push(list=="ul"?"</ul>":"</ol>"); list=null; } }
+  function flushCode(){ if(inCode){ html.push("</code></pre>"); inCode=false; } }
+  for(var i=0;i<lines.length;i++){
+    var l = lines[i];
+    if(l.trim().startsWith("```")){ flushList(); flushCode(); inCode = !inCode; if(inCode){ html.push('<pre><code>'); buf=[]; } else { html.push(esc(buf.join("\n"))); } continue; }
+    if(inCode){ buf.push(l); continue; }
+    var m;
+    if((m = l.match(/^(#{1,4})\s+(.*)/))){ flushList(); var n=m[1].length; html.push('<h'+n+'>'+inline(m[2])+'</h'+n+'>'); }
+    else if(l.trim()===""){ flushList(); }
+    else if(l.trim()==="---"){ flushList(); html.push('<hr>'); }
+    else if((m = l.match(/^\s*[-*]\s+(.*)/))){ if(list!=="ul"){ flushList(); html.push('<ul>'); list="ul"; } html.push('<li>'+inline(m[1])+'</li>'); }
+    else if((m = l.match(/^\s*\d+\.\s+(.*)/))){ if(list!=="ol"){ flushList(); html.push('<ol>'); list="ol"; } html.push('<li>'+inline(m[1])+'</li>'); }
+    else if((m = l.match(/^>\s?(.*)/))){ flushList(); html.push('<blockquote>'+inline(m[1])+'</blockquote>'); }
+    else { flushList(); html.push('<p>'+inline(l)+'</p>'); }
+  }
+  flushList(); flushCode();
+  return html.join("\n");
+}
+
+/* ---------- табы / свайпы ---------- */
+function setTab(i, dir){
+  if(i<0||i>2||i===state.tab) return;
+  var from = state.tab, to = i;
+  if(dir===undefined) dir = to>from ? 1 : -1;
+  var order = ["project","commands","today"];
+  for(var k=0;k<3;k++){
+    var el = screens[order[k]];
+    el.className = "screen";
+    if(k<to) el.classList.add("left");
+    else if(k>to) el.classList.add("right");
+    else el.classList.add("active");
+  }
+  state.tab = to;
+  document.querySelectorAll("nav button").forEach(function(b){ b.classList.toggle("on", +b.dataset.tab===to); });
+  title.textContent = TABS[to]; hint.textContent = "";
+  backBtn.style.display = "none";
+  state.openFile = null;
+  if(to===0 && !state.treeLoaded) loadTree();
+  if(to===1 && !state.cmdsLoaded) loadCommands();
+  if(to===2 && !state.todayLoaded) loadToday();
+  haptic("impact");
+}
+
+var touch = null;
+document.addEventListener("touchstart", function(e){ touch = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, {passive:true});
+document.addEventListener("touchend", function(e){
+  if(!touch) return;
+  var dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+  touch = null;
+  if(Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
+  if(state.screen){ // внутри файла: свайп вправо = назад
+    if(dx > 0) closeFile();
+    return;
+  }
+  if(dx < 0) setTab(state.tab+1, 1);
+  else setTab(state.tab-1, -1);
+}, {passive:true});
+
+document.querySelectorAll("nav button").forEach(function(b){
+  b.addEventListener("click", function(){ setTab(+b.dataset.tab); });
+});
+
+/* ---------- Проект: дерево ---------- */
+state.treeLoaded = false;
+function loadTree(){
+  state.treeLoaded = true;
+  fetch("manifest.json").then(function(r){ return r.json(); }).then(function(m){
+    var html = m.sections.map(function(sec){
+      var files = sec.files.map(function(f){
+        var name = typeof f === "string" ? f : f.name;
+        var path = typeof f === "string" ? f : f.path;
+        return '<div class="file" data-path="'+esc(path)+'"><span class="doc">📄</span>'+esc(name.replace(/\.md$/,""))+'</div>';
+      }).join("");
+      return '<div class="folder"><div class="frow"><span>📁</span>'+esc(sec.title)+'<span class="chev">›</span></div><div class="files">'+files+'</div></div>';
+    }).join("");
+    screens.project.innerHTML = html;
+    screens.project.querySelectorAll(".folder > .frow").forEach(function(row){
+      row.addEventListener("click", function(){ row.parentNode.classList.toggle("open"); haptic("selection"); });
+    });
+    screens.project.querySelectorAll(".file").forEach(function(f){
+      f.addEventListener("click", function(){ openFile(f.dataset.path); });
+    });
+  }).catch(function(){ screens.project.innerHTML = '<div class="empty">Не удалось загрузить структуру</div>'; });
+}
+
+function openFile(path){
+  state.screen = "file";
+  backBtn.style.display = "flex"; hint.textContent = "";
+  title.textContent = path.replace(/\.md$/,"").split("/").pop();
+  var html = '<div class="loading">Загрузка…</div>';
+  // экран проекта временно показываем как просмотр файла
+  screens.project.innerHTML = '<div class="md">'+html+'</div>';
+  fetch("md/"+path).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
+    screens.project.innerHTML = '<div class="md">'+renderMd(t)+'</div>';
+  }).catch(function(){ screens.project.innerHTML = '<div class="md"><div class="empty">Файл недоступен (содержимое придёт через защищённый API)</div></div>'; });
+  haptic("impact");
+}
+function closeFile(){
+  state.screen = null; state.treeLoaded = false;
+  backBtn.style.display = "none"; title.textContent = TABS[state.tab];
+  loadTree();
+}
+backBtn.addEventListener("click", function(){ closeFile(); });
+
+/* ---------- Команды ---------- */
+state.cmdsLoaded = false;
+var COMMANDS = [
+  { id:"nearest", ic:"🗓", t:"Ближайшие дела", s:"Что по плану прямо сейчас", file:"nearest" },
+  { id:"location", ic:"📍", t:"Где я", s:"Текущее место и куда дальше", file:"location" },
+  { id:"pdd", ic:"🚦", t:"Билеты ПДД", s:"Следующее окно для повторения", file:"pdd" },
+  { id:"remind", ic:"⏰", t:"Напоминание", s:"Поставить напоминание через бота", file:null },
+  { id:"plan", ic:"📋", t:"План на день", s:"Вся сетка на сегодня", file:"plan" },
+  { id:"card", ic:"🃏", t:"Карточка дня", s:"Факты и договорённости дня", file:"card" }
+];
+function loadCommands(){
+  state.cmdsLoaded = true;
+  screens.commands.innerHTML = '<div class="cmds">' + COMMANDS.map(function(c){
+    return '<button class="cmd" data-id="'+c.id+'"><span class="ic">'+c.ic+'</span><span class="t">'+c.t+'</span><span class="s">'+c.s+'</span></button>';
+  }).join("") + '</div>';
+  screens.commands.querySelectorAll(".cmd").forEach(function(b){
+    b.addEventListener("click", function(){ runCommand(b.dataset.id); });
+  });
+}
+function runCommand(id){
+  var c = COMMANDS.filter(function(x){ return x.id===id; })[0];
+  if(id === "remind"){
+    showResult("Напоминание", '<div class="empty">Напишите боту «напомни [текст] в [время]» — поставит сам.</div>');
+    return;
+  }
+  if(!c.file){ return; }
+  title.textContent = c.t; hint.textContent = "";
+  var scr = (state.tab===1) ? screens.commands : screens.today;
+  scr.innerHTML = '<div class="loading">Загрузка…</div>';
+  fetch("data/"+c.file+".json").then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+    scr.innerHTML = renderResult(d);
+  }).catch(function(){ scr.innerHTML = '<div class="empty">Данные не подключены (придут через защищённый API)</div>'; });
+  haptic("impact");
+}
+function renderResult(d){
+  var h = '<div class="result"><h2>'+esc(d.title||"")+'</h2>';
+  if(d.place || d.next || d.until){
+    h += '<div class="card"><div class="row"><div class="txt">📍 '+esc(d.place||"—")+'</div></div>';
+    if(d.until) h += '<div class="row"><div class="muted">До: '+esc(d.until)+'</div></div>';
+    if(d.next) h += '<div class="row"><div class="muted">Дальше: '+esc(d.next)+'</div></div></div>';
+  }
+  if(d.items){
+    h += '<div class="card">' + d.items.map(function(it){
+      return '<div class="row"><div class="time">'+(it.time?esc(it.time):"")+'</div><div class="txt">'+esc(it.title||it.text||"")+'</div></div>';
+    }).join("") + '</div>';
+  }
+  if(d.facts){
+    h += '<div class="card">' + d.facts.map(function(f){
+      return '<div class="row"><div class="txt">'+esc(typeof f==="string"?f:(f.text||""))+'</div></div>';
+    }).join("") + '</div>';
+  }
+  if(d.hint) h += '<div class="empty">'+esc(d.hint)+'</div>';
+  h += '</div>';
+  return h;
+}
+
+/* ---------- Сегодня ---------- */
+state.todayLoaded = false;
+function loadToday(){
+  state.todayLoaded = true;
+  screens.today.innerHTML = '<div class="loading">Загрузка…</div>';
+  fetch("data/plan.json").then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
+    screens.today.innerHTML = renderResult(d);
+  }).catch(function(){ screens.today.innerHTML = '<div class="empty">План на день придёт через защищённый API</div>'; });
+}
+
+safeArea();
+loadTree();
+</script>
 </body>
 </html>
