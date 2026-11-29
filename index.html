@@ -332,7 +332,10 @@ fabBack.addEventListener("click", function(){ goBack(); });
 state.treeLoaded = false;
 function loadTree(){
   state.treeLoaded = true;
-  fetch("manifest.json").then(function(r){ return r.json(); }).then(function(m){
+  var el = screens.project;
+  if(!filesCache.data) el.innerHTML = '<div class="loading">Загрузка…</div>';
+  loadFiles(state.forceReload).then(function(m){
+    state.forceReload = false;
     var html = m.sections.map(function(sec){
       var files = sec.files.map(function(f){
         var name = typeof f === "string" ? f : f.name;
@@ -341,14 +344,18 @@ function loadTree(){
       }).join("");
       return '<div class="folder"><div class="frow"><span>📁</span>'+esc(sec.title)+'<span class="chev">›</span></div><div class="files">'+files+'</div></div>';
     }).join("");
-    screens.project.innerHTML = html;
+    screens.project.innerHTML = html + stamp(m);
     screens.project.querySelectorAll(".folder > .frow").forEach(function(row){
       row.addEventListener("click", function(){ row.parentNode.classList.toggle("open"); haptic("selection"); });
     });
     screens.project.querySelectorAll(".file").forEach(function(f){
       f.addEventListener("click", function(){ openFile(f.dataset.path); });
     });
-  }).catch(function(){ screens.project.innerHTML = '<div class="empty">Не удалось загрузить структуру</div>'; });
+  }, function(err){
+    state.forceReload = false; state.treeLoaded = false;
+    if(err === "nokey" || err === "badkey") keyForm(el, err === "badkey");
+    else el.innerHTML = '<div class="empty">Нет связи — файлы не загрузились. Тап по табу — ещё раз.</div>';
+  });
 }
 
 function openFile(path){
@@ -356,9 +363,12 @@ function openFile(path){
   fabBack.classList.add("show"); hint.textContent = "";
   title.textContent = path.replace(/\.md$/,"").split("/").pop();
   screens.project.innerHTML = '<div class="md"><div class="loading">Загрузка…</div></div>';
-  fetch("md/"+path).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
+  loadFiles(false).then(function(m){
+    var t = m.files[path];
+    if(t == null) throw 0;
     screens.project.innerHTML = '<div class="md">'+renderMd(t)+'</div>';
-  }).catch(function(){ screens.project.innerHTML = '<div class="md"><div class="empty">Файл недоступен (содержимое придёт через защищённый API)</div></div>'; });
+    screens.project.scrollTop = 0;
+  }).catch(function(){ screens.project.innerHTML = '<div class="md"><div class="empty">Файл не загрузился. Назад — и ещё раз.</div></div>'; });
   haptic("impact");
 }
 function closeFile(){
@@ -503,7 +513,26 @@ function decrypt(text, k){
   if(key.length !== 32) return Promise.reject("key");
   return crypto.subtle.importKey("raw", key, "AES-GCM", false, ["decrypt"]).then(function(ck){
     return crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0,12), additionalData: AAD }, ck, raw.slice(12));
-  }).then(function(buf){ return JSON.parse(new TextDecoder().decode(buf)); });
+  }).then(function(buf){
+    var b = new Uint8Array(buf);
+    if(b[0] === 0x1f && b[1] === 0x8b){   /* gzip: файлы карточек */
+      var ds = new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Response(ds).text().then(JSON.parse);
+    }
+    return JSON.parse(new TextDecoder().decode(b));
+  });
+}
+var filesCache = { data: null, at: 0 };
+function loadFiles(force){
+  if(filesCache.data && !force && Date.now() - filesCache.at < 300000) return Promise.resolve(filesCache.data);
+  return getKey().then(function(k){
+    if(!k) throw "nokey";
+    return fetch("data/files.enc?t=" + Date.now(), { cache: "no-store" }).then(function(r){
+      if(!r.ok) throw "net"; return r.text();
+    }).then(function(t){
+      return decrypt(t, k).catch(function(e){ throw (e === "key" || (e && e.name === "OperationError")) ? "badkey" : "net"; });
+    });
+  }).then(function(d){ filesCache = { data: d, at: Date.now() }; return d; });
 }
 function loadData(force){
   if(cache.data && !force && Date.now() - cache.at < 60000) return Promise.resolve(cache.data);
