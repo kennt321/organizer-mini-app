@@ -533,14 +533,15 @@ function shortDay(d){ return d ? d.date.slice(8,10) + "." + d.date.slice(5,7) : 
 function renderDays(dir){
   var all = cache.data, sc = screens.today, t = dayIndex(all);
   if(t < 0){   /* старый снимок без дней */
-    sc.innerHTML = renderResult(all.plan) + (all.tomorrow ? renderResult(all.tomorrow) : "") + stamp(all);
+    sc.innerHTML = renderResult(all.plan) + stamp(all);
     return;
   }
+  /* один день на экран: следующий — свайпом вверх, а не блоком под сегодняшним (владелец 30.11 21:55) */
   var i = t + state.day, a = all.days[i], b = all.days[i+1], prev = all.days[i-1];
   sc.innerHTML = '<div class="' + (dir > 0 ? "day-next" : dir < 0 ? "day-prev" : "") + '">' +
     (prev ? '<div class="dayhint">↓ ' + esc(shortDay(prev)) + '</div>' : "") +
-    renderResult(a) + (b ? renderResult(b) : "") +
-    (all.days[i+2] ? '<div class="dayhint">↑ дальше ' + esc(shortDay(all.days[i+2])) + '</div>' : "") +
+    renderResult(a) +
+    (b ? '<div class="dayhint">↑ свайп вверх — ' + esc((b.title || "").split(" · ")[0]) + ' ' + esc(shortDay(b)) + '</div>' : "") +
     stamp(all) + '</div>';
   sc.scrollTop = dir < 0 ? sc.scrollHeight : 0;
   hint.textContent = state.day ? shortDay(a) : "";
