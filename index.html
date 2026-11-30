@@ -498,7 +498,7 @@ function loadToday(){
   state.todayLoaded = true;
   screens.today.innerHTML = '<div class="loading">Загрузка…</div>';
   withData(screens.today, function(all){
-    screens.today.innerHTML = renderResult(all.plan) + stamp(all);
+    screens.today.innerHTML = renderResult(all.plan) + (all.tomorrow ? renderResult(all.tomorrow) : "") + stamp(all);
   });
 }
 
