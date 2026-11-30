@@ -149,6 +149,11 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 .keybox button { margin-top: 14px; width: 100%; padding: 14px; border-radius: 12px; border: 0; background: #5b8def;
   color: #fff; font-size: 16px; font-weight: 600; }
 .keybox .err { color: #f87171; margin-top: 12px; font-size: 14px; min-height: 18px; }
+.dayhint { color: #4b5363; font-size: 12px; text-align: center; padding: 6px 0; }
+.day-next { animation: dayNext .22s cubic-bezier(.2,.7,.2,1); }
+.day-prev { animation: dayPrev .22s cubic-bezier(.2,.7,.2,1); }
+@keyframes dayNext { from { transform: translateY(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dayPrev { from { transform: translateY(-48px); opacity: 0; } to { transform: none; opacity: 1; } }
 .stamp { color: #6b7280; font-size: 13px; text-align: center; padding: 12px 0 4px; }
 .testbox { text-align: center; padding-top: 60px; font-size: 20px; color: #c7cdd8; }
 .testbox .num { font-size: 64px; font-weight: 700; color: #5b8def; margin-bottom: 8px; }
@@ -180,7 +185,7 @@ function safeArea(){ try { if (MAX && MAX.ready) MAX.ready(); } catch(e){} }
 var TABS = ["Сегодня", "Команды", "Проект", "Тест 1", "Тест 2", "Тест 3"];
 var ORDER = ["today","commands","project","test1","test2","test3"];
 var N = TABS.length;
-var state = { tab: 0, screen: null };
+var state = { tab: 0, screen: null, day: 0 };   /* day — сдвиг от сегодняшнего дня при листании */
 
 var $ = function(s){ return document.querySelector(s); };
 var screens = { today: $("#scr-today"), commands: $("#scr-commands"), project: $("#scr-project"), test1: $("#scr-test1"), test2: $("#scr-test2"), test3: $("#scr-test3") };
@@ -318,7 +323,8 @@ function goTab(i, dir, btn){
   setActiveTab(to);
   /* тап — та самая кнопка встаёт в центр; свайп — ближайшая копия в сторону движения */
   glideNav(btn ? centerOf(btn) : navTarget(to, delta > 0 ? 1 : -1));
-  title.textContent = TABS[to]; hint.textContent = "";
+  title.textContent = TABS[to]; hint.textContent = (to === 0 && state.day && cache.data && dayIndex(cache.data) >= 0)
+    ? shortDay(cache.data.days[dayIndex(cache.data) + state.day]) : "";
   fabBack.classList.remove("show");
   state.screen = null;
   if(to===0 && !state.todayLoaded) loadToday();
@@ -340,12 +346,24 @@ function swipeArea(el){
 document.addEventListener("touchstart", function(e){
   var t = e.touches[0];
   touch = { x: t.clientX, y: t.clientY, area: swipeArea(e.target) };
+  if(state.tab === 0 && !state.screen){   /* край ленты — в момент касания, а не после прокрутки */
+    var sc = screens.today;
+    touch.top = sc.scrollTop <= 1;
+    touch.bottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2;
+  }
 }, {passive:true});
 document.addEventListener("touchend", function(e){
   if(!touch) return;
   var dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
   var area = touch.area;
+  var t0 = touch;
   touch = null;
+  /* вертикальный свайп у края расписания: вверх в конце — следующий день, вниз в начале — предыдущий (владелец 30.11 21:44) */
+  if(area === "screens" && Math.abs(dy) >= 70 && Math.abs(dy) > Math.abs(dx) * 1.5){
+    if(dy < 0 && t0.bottom) shiftDay(1);
+    else if(dy > 0 && t0.top) shiftDay(-1);
+    return;
+  }
   if(Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
   if(area !== "screens") return;   /* свайп по табам/шапке листает только нижнюю рулетку, экраны не трогает */
   if(state.screen){ if(dx > 0) goBack(); return; }
@@ -359,6 +377,7 @@ function backToRoot(){
 }
 function refreshCurrent(){
   state.forceReload = true;
+  if(state.tab === 0 && state.day){ state.forceReload = false; state.day = 0; renderDays(0); haptic("impact"); return; }  /* тап по «Сегодня» — назад к сегодня */
   if(state.tab === 0){ state.todayLoaded = false; loadToday(); }
   else if(state.tab === 1){ state.cmdsLoaded = false; loadCommands(); }
   else { state.treeLoaded = false; loadTree(); }
@@ -497,9 +516,39 @@ state.todayLoaded = false;
 function loadToday(){
   state.todayLoaded = true;
   screens.today.innerHTML = '<div class="loading">Загрузка…</div>';
-  withData(screens.today, function(all){
-    screens.today.innerHTML = renderResult(all.plan) + (all.tomorrow ? renderResult(all.tomorrow) : "") + stamp(all);
-  });
+  withData(screens.today, function(all){ renderDays(0); });
+}
+/* день и следующий за ним под ним; листание — по одному дню */
+function dayIndex(all){
+  if(!all || !all.days || !all.days.length) return -1;
+  var today = (all.at || "").slice(0, 10);
+  for(var i=0;i<all.days.length;i++) if(all.days[i].date === today) return i;
+  return -1;
+}
+function shortDay(d){ return d ? d.date.slice(8,10) + "." + d.date.slice(5,7) : ""; }
+function renderDays(dir){
+  var all = cache.data, sc = screens.today, t = dayIndex(all);
+  if(t < 0){   /* старый снимок без дней */
+    sc.innerHTML = renderResult(all.plan) + (all.tomorrow ? renderResult(all.tomorrow) : "") + stamp(all);
+    return;
+  }
+  var i = t + state.day, a = all.days[i], b = all.days[i+1], prev = all.days[i-1];
+  sc.innerHTML = '<div class="' + (dir > 0 ? "day-next" : dir < 0 ? "day-prev" : "") + '">' +
+    (prev ? '<div class="dayhint">↓ ' + esc(shortDay(prev)) + '</div>' : "") +
+    renderResult(a) + (b ? renderResult(b) : "") +
+    (all.days[i+2] ? '<div class="dayhint">↑ дальше ' + esc(shortDay(all.days[i+2])) + '</div>' : "") +
+    stamp(all) + '</div>';
+  sc.scrollTop = dir < 0 ? sc.scrollHeight : 0;
+  hint.textContent = state.day ? shortDay(a) : "";
+}
+function shiftDay(d){
+  var all = cache.data, t = dayIndex(all);
+  if(t < 0) return;
+  var i = t + state.day + d;
+  if(i < 0 || i >= all.days.length){ haptic("impact"); return; }   /* дальше дней в снимке нет */
+  state.day += d;
+  renderDays(d);
+  haptic("impact");
 }
 
 /* ---------- зашифрованные данные: data/all.enc, AES-256-GCM, ключ только на телефоне ---------- */
