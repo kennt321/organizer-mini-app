@@ -219,8 +219,8 @@ function renderMd(src){
 
 /* ---------- замкнутая рулетка: табы ---------- */
 var ICONS = ["📅", "⚡", "🗂", "1", "2", "3"];
-var COPY = 5, HOME = 2;   /* лента табов = 5 копий набора, «дом» — средняя копия */
-var nav = $("nav"), tabStep = 0;
+var COPY = 7, HOME = 3;   /* лента табов = 7 копий набора, «дом» — средняя копия: запас на долгий фling */
+var nav = $("nav"), tabStep = 0, gliding = false, glideTimer = 0, idleTimer = 0;
 
 function buildNav(){
   var html = "";
@@ -230,8 +230,8 @@ function buildNav(){
     }
   }
   nav.innerHTML = html;
-  tabStep = nav.querySelector("button").offsetWidth + 8;   /* таб + зазор */
-  nav.scrollLeft = HOME * N * tabStep;                      /* старт с «дома» */
+  measureNav();
+  nav.scrollLeft = centerOf(navBtn(HOME * N + state.tab));   /* старт: активный таб «дома», по центру */
   setActiveTab(state.tab);
   nav.querySelectorAll("button").forEach(function(b){
     b.addEventListener("click", function(){
@@ -239,25 +239,66 @@ function buildNav(){
       if(idx === state.tab){
         if(state.screen){ backToRoot(); } else { refreshCurrent(); }
       } else {
-        goTab(idx);
+        goTab(idx, undefined, b);
       }
     });
   });
+}
+function measureNav(){
+  var b = nav.querySelector("button");
+  if(b && b.offsetWidth) tabStep = b.offsetWidth + 8;       /* таб + зазор */
+}
+function navBtn(k){ return nav.children[k]; }
+/* scrollLeft, при котором кнопка стоит по центру панели */
+function centerOf(b){
+  var x = b.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft;
+  return x - (nav.clientWidth - b.offsetWidth) / 2;
 }
 
 function setActiveTab(t){
   nav.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", +b.dataset.tab===t); });
 }
 
-/* бесконечность: подъезжая к краю — бесшовно перепрыгиваем на набор */
+/* бесконечность: когда лента остановилась далеко от «дома» — бесшовно переносим на целый набор.
+   Только в покое: прыжок посреди плавной прокрутки или броска пальцем обрывал движение (поломка 30.11). */
+function wrapNav(){
+  if(gliding || !tabStep) return;
+  var L = N * tabStep, x = nav.scrollLeft, mid = HOME * L;
+  if(x < mid - L/2 || x > mid + L/2){
+    nav.scrollLeft = x + Math.round((mid - x) / L) * L;
+  }
+}
 nav.addEventListener("scroll", function(){
-  var L = N * tabStep;
-  var x = nav.scrollLeft;
-  if(x < (HOME - 0.5) * L){ nav.scrollLeft += L; }
-  else if(x > (HOME + 0.5) * L){ nav.scrollLeft -= L; }
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(wrapNav, 160);
 }, {passive:true});
+window.addEventListener("resize", function(){
+  var cur = nav.scrollLeft, old = tabStep;
+  measureNav();
+  if(old && tabStep !== old) nav.scrollLeft = centerOf(navBtn(HOME * N + state.tab));
+  else nav.scrollLeft = cur;
+});
 
-function goTab(i, dir){
+/* куда ехать ленте: ближайшая копия таба to в нужном направлении, активный — по центру.
+   dir: +1 — вперёд (лента едет влево, как палец), -1 — назад; без dir — ближайшая. */
+function navTarget(to, dir){
+  var x = nav.scrollLeft, best = null, bestD = Infinity;
+  for(var k = to; k < nav.children.length; k += N){
+    var t = centerOf(navBtn(k)), d = t - x;
+    if(dir > 0 && d < -1) continue;
+    if(dir < 0 && d > 1) continue;
+    if(Math.abs(d) < bestD){ bestD = Math.abs(d); best = t; }
+  }
+  return best === null ? centerOf(navBtn(HOME * N + to)) : best;
+}
+function glideNav(left){
+  gliding = true;
+  clearTimeout(glideTimer);
+  nav.scrollTo({ left: left, behavior: "smooth" });
+  glideTimer = setTimeout(function(){ gliding = false; wrapNav(); }, 450);
+}
+
+function goTab(i, dir, btn){
   var to = ((i % N) + N) % N;
   if(to === state.tab) return;
   var delta;
@@ -275,7 +316,8 @@ function goTab(i, dir){
   }
   state.tab = to;
   setActiveTab(to);
-  nav.scrollBy({ left: -delta * tabStep, behavior: "smooth" });   /* инкрементально, в заданном направлении */
+  /* тап — та самая кнопка встаёт в центр; свайп — ближайшая копия в сторону движения */
+  glideNav(btn ? centerOf(btn) : navTarget(to, delta > 0 ? 1 : -1));
   title.textContent = TABS[to]; hint.textContent = "";
   fabBack.classList.remove("show");
   state.screen = null;
