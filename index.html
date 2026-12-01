@@ -272,7 +272,10 @@ function setActiveTab(t){
    Только в покое: прыжок посреди плавной прокрутки или броска пальцем обрывал движение (поломка 30.11). */
 function wrapNav(){
   if(gliding || !tabStep) return;
-  var L = N * tabStep, x = nav.scrollLeft, mid = HOME * L;
+  /* точный шаг набора по факту раскладки: ширина табов дробная, offsetWidth округлял — прыжок сдвигал ленту на пиксели */
+  var L = navBtn(N).getBoundingClientRect().left - navBtn(0).getBoundingClientRect().left;
+  if(!(L > 0)) L = N * tabStep;
+  var x = nav.scrollLeft, mid = HOME * L;
   if(x < mid - L/2 || x > mid + L/2){
     nav.scrollLeft = x + Math.round((mid - x) / L) * L;
   }
@@ -288,17 +291,20 @@ window.addEventListener("resize", function(){
   else nav.scrollLeft = cur;
 });
 
-/* куда ехать ленте: ближайшая копия таба to в нужном направлении, активный — по центру.
-   dir: +1 — вперёд (лента едет влево, как палец), -1 — назад; без dir — ближайшая. */
-function navTarget(to, dir){
-  var x = nav.scrollLeft, best = null, bestD = Infinity;
+/* после перелистывания лента не центрируется и не откатывается (владелец 01.12 14:28):
+   если какая-то копия активного таба целиком видна — лента стоит; иначе ближайшая копия
+   в сторону движения ровно подтягивается к краю панели. */
+function navReveal(to, dir){
+  var nr = nav.getBoundingClientRect(), pad = 14, best = null, bestD = Infinity;
   for(var k = to; k < nav.children.length; k += N){
-    var t = centerOf(navBtn(k)), d = t - x;
-    if(dir > 0 && d < -1) continue;
-    if(dir < 0 && d > 1) continue;
-    if(Math.abs(d) < bestD){ bestD = Math.abs(d); best = t; }
+    var r = navBtn(k).getBoundingClientRect();
+    if(r.left >= nr.left + pad - 1 && r.right <= nr.right - pad + 1) return null;   /* видно — не трогаем */
+    var d = r.left < nr.left + pad ? r.left - (nr.left + pad) : r.right - (nr.right - pad);
+    if(dir > 0 && d < 0) continue;
+    if(dir < 0 && d > 0) continue;
+    if(Math.abs(d) < bestD){ bestD = Math.abs(d); best = nav.scrollLeft + d; }
   }
-  return best === null ? centerOf(navBtn(HOME * N + to)) : best;
+  return best;
 }
 function glideNav(left){
   gliding = true;
@@ -325,8 +331,8 @@ function goTab(i, dir, btn){
   }
   state.tab = to;
   setActiveTab(to);
-  /* тап — та самая кнопка встаёт в центр; свайп — ближайшая копия в сторону движения */
-  glideNav(btn ? centerOf(btn) : navTarget(to, delta > 0 ? 1 : -1));
+  /* тап — лента стоит на месте (кнопка и так под пальцем); свайп — только если таб ушёл за край */
+  if(!btn){ var left = navReveal(to, delta > 0 ? 1 : -1); if(left !== null) glideNav(left); }
   title.textContent = TABS[to]; hint.textContent = (to === 0 && state.day && cache.data && dayIndex(cache.data) >= 0)
     ? shortDay(cache.data.days[dayIndex(cache.data) + state.day]) : "";
   fabBack.classList.remove("show");
