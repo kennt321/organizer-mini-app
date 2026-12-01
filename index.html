@@ -191,6 +191,10 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 .dash .note { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.35; }
 .chip { display: inline-block; padding: 3px 9px; margin: 0 6px 6px 0; border-radius: 999px; background: #22252e; color: #e2e6ee; font-size: 13px; }
 .chip b { color: var(--muted); font-weight: 600; margin-left: 4px; }
+.chip[data-lper] { cursor: pointer; padding: 6px 12px; font-size: 14px; }
+.chip.on { background: var(--s1); color: #fff; font-weight: 600; }
+[data-lday] { cursor: pointer; }
+[data-lday].sel { background: rgba(255,255,255,0.06); border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -206,6 +210,7 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
     <section class="screen right" id="scr-test1"></section>
     <section class="screen right" id="scr-test2"></section>
     <section class="screen right" id="scr-test3"></section>
+    <section class="screen right" id="scr-load"></section>
   </div>
   <nav></nav>
   <button class="fab" id="fabBack">‹</button>
@@ -220,13 +225,13 @@ function safeArea(){
   try { if (MAX && MAX.disableVerticalSwipes) { var r = MAX.disableVerticalSwipes(); if (r && r.catch) r.catch(function(){}); } } catch(e){}
 }
 
-var TABS = ["Сегодня", "Команды", "Проект", "Экономика", "Календарь", "Дневник"];
-var ORDER = ["today","commands","project","test1","test2","test3"];
+var TABS = ["Сегодня", "Команды", "Проект", "Экономика", "Календарь", "Дневник", "Нагрузка"];
+var ORDER = ["today","commands","project","test1","test2","test3","load"];
 var N = TABS.length;
 var state = { tab: 0, screen: null, day: 0 };   /* day — сдвиг от сегодняшнего дня при листании */
 
 var $ = function(s){ return document.querySelector(s); };
-var screens = { today: $("#scr-today"), commands: $("#scr-commands"), project: $("#scr-project"), test1: $("#scr-test1"), test2: $("#scr-test2"), test3: $("#scr-test3") };
+var screens = { today: $("#scr-today"), commands: $("#scr-commands"), project: $("#scr-project"), test1: $("#scr-test1"), test2: $("#scr-test2"), test3: $("#scr-test3"), load: $("#scr-load") };
 var fabBack = $("#fabBack"), title = $("#title"), hint = $("#hint");
 
 /* ---------- md-рендер ---------- */
@@ -261,7 +266,7 @@ function renderMd(src){
 }
 
 /* ---------- замкнутая рулетка: табы ---------- */
-var ICONS = ["📅", "⚡", "🗂", "📈", "🗓", "📔"];
+var ICONS = ["📅", "⚡", "🗂", "📈", "🗓", "📔", "🎛"];
 var COPY = 7, HOME = 3;   /* лента табов = 7 копий набора, «дом» — средняя копия: запас на долгий фling */
 var nav = $("nav"), tabStep = 0, gliding = false, glideTimer = 0, idleTimer = 0;
 
@@ -377,6 +382,7 @@ function goTab(i, dir, btn){
   if(to===3 && !state.ecoLoaded) loadDash("eco");
   if(to===4 && !state.calLoaded) loadDash("cal");
   if(to===5 && !state.diaryLoaded) loadDash("diary");
+  if(to===6 && !state.apparatLoaded) loadDash("apparat");
   haptic("impact");
 }
 
@@ -430,6 +436,7 @@ function refreshCurrent(){
   else if(state.tab === 3){ loadDash("eco"); }
   else if(state.tab === 4){ loadDash("cal"); }
   else if(state.tab === 5){ loadDash("diary"); }
+  else if(state.tab === 6){ loadDash("apparat"); }
   else if(state.tab === 2){ state.treeLoaded = false; loadTree(); }
 }
 /* ---------- кнопка «назад» ---------- */
@@ -993,14 +1000,115 @@ function renderDiary(d, all){
   h += '<div class="card"><div class="row"><div class="txt muted">Источник — записи дневника за вечер (дневник/ГГГГ-ММ-ДД.md). Дашборд наполняется сам с каждой новой записью.</div></div></div>';
   return h + stamp(all) + '</div>';
 }
+
+/* ---------- экран «Нагрузка»: отчёт за период по Аппаратной (владелец 01.12 15:57, «где отчёт в аппе» 19:33) ----------
+   Считает сервер (tools/apparat.py через dashboards.apparat_dash); здесь — период, рисунок и раскрытие дня. */
+var LOAD = null, LOADP = 0;
+var KINDW = { show: "мероприятие", chp: "Час Пик", talk: "блок", rk: "РК", prep: "подготовка", raskach: "раскач", hall: "зал без нас", task: "" };
+function hm(h){ var m = Math.round((h || 0) * 60); return Math.floor(m / 60) + ":" + (m % 60 < 10 ? "0" : "") + (m % 60); }
+function wdn(iso){ return ["вс","пн","вт","ср","чт","пт","сб"][new Date(iso + "T00:00:00Z").getUTCDay()]; }
+function loadDays(){
+  var all = LOAD.report.days;
+  return LOADP ? all.slice(-LOADP) : all;
+}
+function loadDayInfo(x){
+  if(!x) return '<div class="row"><div class="txt muted">Нажми на день — что в него вошло.</div></div>';
+  var h = '<h3>' + dm(x.date) + ', ' + wdn(x.date) + (x.busy_h ? ' · занята ' + hm(x.busy_h) + ' (' + esc(x.span || "") + ')' : '') + '</h3>';
+  if(!x.items.length) h += '<div class="row"><div class="txt muted">Подтверждённых работ нет.</div></div>';
+  x.items.forEach(function(it){
+    h += '<div class="row"><div class="time">' + esc(it.t) + '</div><div class="txt">' + esc(it.title) +
+         '<br><span class="muted">' + esc([KINDW[it.kind] || it.kind, it.venue, it.who].filter(function(v){ return v; }).join(" · ")) +
+         (it.note ? ' — ' + esc(it.note) : '') + '</span></div></div>';
+  });
+  (x.unconfirmed || []).forEach(function(u){
+    h += '<div class="row"><div class="time">?</div><div class="txt muted">по сетке, в сумму не вошло: ' + esc(u) + '</div></div>';
+  });
+  return h;
+}
+function renderLoadBody(){
+  var r = LOAD.report, days = loadDays(), sum = function(k){ return days.reduce(function(s, x){ return s + (x[k] || 0); }, 0); };
+  var work = days.filter(function(x){ return x.busy_h; }).length, busy = sum("busy_h");
+  var h = tiles([
+    [hm(busy), "занята Аппаратная за " + days.length + " дн."],
+    [hm(work ? busy / work : 0), "в среднем в рабочий день"],
+    [hm(sum("prep_h")), "из них подготовка, раскач " + hm(sum("raskach_h"))],
+    [hm(sum("two_venues_h")), "две площадки сразу — нужны двое"]
+  ]);
+  var lbl = days.map(function(x){ return x.date; });
+  h += bars("load-days", { title: "По дням, часы", labels: lbl, today: lbl.length - 1, unit: " ч", digits: 1,
+    series: [{ name: "мероприятия", values: days.map(function(x){ return x.event_h || 0; }) },
+             { name: "подготовка", values: days.map(function(x){ return x.prep_h || 0; }) },
+             { name: "раскач", values: days.map(function(x){ return x.raskach_h || 0; }) }],
+    note: "Подготовка — репетиции, запись, проверка и монтаж до начала (ВМ и спектакль " + r.prep_norm.show + " мин, остальное " + r.prep_norm.chp +
+          "); наложения не считаются дважды. Только подтверждённое: подневки, списки худрука, правки." });
+  h += '<div class="card"><h3>Дни</h3>' + days.slice().reverse().map(function(x){
+    var i = r.days.indexOf(x);
+    return '<div class="row" data-lday="' + i + '"><div class="time">' + dm(x.date) + ' ' + wdn(x.date) + '</div><div class="txt">' +
+      (x.busy_h ? '<b>' + hm(x.busy_h) + '</b> <span class="muted">' + esc(x.span || "") + ' · пунктов ' + x.n +
+        (x.two_venues_h ? ' · две площадки ' + hm(x.two_venues_h) : '') + (x.kulik ? ' · без тебя ' + x.kulik : '') +
+        ((x.unconfirmed || []).length ? ' · по сетке ' + x.unconfirmed.length : '') + '</span>' : '<span class="muted">нет подтверждённых работ</span>') +
+      '</div></div>';
+  }).join("") + '</div><div class="card" id="load-info">' + loadDayInfo(null) + '</div>';
+  var from = days.length ? days[0].date : r.from, ed = r.edits.filter(function(e){ return e.date >= from; });
+  var ew = function(e){
+    return e.kind === "сдвиг" ? "сдвиг " + e.from + " → " + e.to + " (" + (e.min > 0 ? "+" : "") + e.min + " мин)"
+         : e.kind === "удалено" ? "убрано/заменено, было " + e.at : "внесено за " + hm(Math.max(0, e.lead_h)) + " до " + e.at;
+  };
+  h += '<div class="card"><h3>Правки руководителей · ' + ed.length + '</h3>' + (ed.length ? ed.map(function(e){
+    return '<div class="row"><div class="time">' + dm(e.date) + '</div><div class="txt">' + esc(e.title) + '<br><span class="muted">' + esc(ew(e)) + '</span></div></div>';
+  }).join("") : '<div class="row"><div class="txt muted">Правок нет</div></div>') + '</div>';
+  return h;
+}
+function renderPlan(p){
+  if(!p) return "";
+  var ks = Object.keys(p.days).sort();
+  var h = '<div class="card"><h3>Слепок плана ' + dm(p.from) + '–' + dm(p.to) + ' · снят ' + esc(p.made.slice(8,10) + "." + p.made.slice(5,7) + " " + p.made.slice(11,16)) + '</h3>';
+  ks.forEach(function(k){
+    var d = p.days[k], diff = Math.round((d.fact_h - d.plan_h) * 60);
+    h += '<div class="row"><div class="time">' + dm(k) + ' ' + wdn(k) + '</div><div class="txt">план ' + hm(d.plan_h) + ' · сейчас ' + hm(d.fact_h) +
+         (diff ? ' <b>(' + (diff > 0 ? "+" : "−") + hm(Math.abs(diff) / 60) + ')</b>' : ' <span class="muted">без изменений</span>') + '</div></div>';
+  });
+  var lst = function(name, a){ return a.length ? '<div class="row"><div class="time">' + name + '</div><div class="txt">' + a.map(esc).join("<br>") + '</div></div>' : ""; };
+  h += lst("сдвиг", p.moved) + lst("новое", p.added) + lst("убрано", p.gone);
+  h += '<div class="row"><div class="txt muted">Без изменений пунктов: ' + p.kept + '. После выезда смены — разбор, где план разошёлся с фактом.</div></div></div>';
+  return h;
+}
+function renderLoad(d, all){
+  if(d.error) return '<div class="empty">Отчёт не собрался: ' + esc(d.error) + '</div>';
+  LOAD = d;
+  var r = d.report, n = r.days.length;
+  var chips = [[0, "с " + dm(r.from)], [7, "7 дней"], [3, "3 дня"]].filter(function(c){ return !c[0] || c[0] < n; });
+  var h = '<div class="dash"><div class="card"><h3>Отчёт за период · Аппаратная, общее</h3><div class="row"><div class="txt">' +
+    chips.map(function(c){ return '<span class="chip' + (LOADP === c[0] ? ' on' : '') + '" data-lper="' + c[0] + '">' + esc(c[1]) + '</span>'; }).join("") +
+    '</div></div></div><div id="load-body">' + renderLoadBody() + '</div>';
+  h += renderPlan(d.plan);
+  if(d.patterns) h += '<div class="card md">' + renderMd(d.patterns) + '</div>';
+  return h + stamp(all) + '</div>';
+}
+document.addEventListener("click", function(e){
+  if(!LOAD || !e.target.closest) return;
+  var c = e.target.closest("[data-lper]");
+  if(c){
+    LOADP = +c.getAttribute("data-lper");
+    document.querySelectorAll("[data-lper]").forEach(function(x){ x.classList.toggle("on", x === c); });
+    document.getElementById("load-body").innerHTML = renderLoadBody(); haptic("selectionChanged"); return;
+  }
+  var r = e.target.closest("[data-lday]");
+  if(r){
+    document.querySelectorAll("[data-lday].sel").forEach(function(x){ x.classList.remove("sel"); });
+    r.classList.add("sel");
+    var box = document.getElementById("load-info"); if(box){ box.innerHTML = loadDayInfo(LOAD.report.days[+r.getAttribute("data-lday")]); box.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    haptic("selectionChanged");
+  }
+});
 function loadDash(kind){
-  var el = { eco: screens.test1, cal: screens.test2, diary: screens.test3 }[kind];
+  var el = { eco: screens.test1, cal: screens.test2, diary: screens.test3, apparat: screens.load }[kind];
   state[kind + "Loaded"] = true;
   el.innerHTML = '<div class="loading">Загрузка…</div>';
   withData(el, function(all){
     var d = all.dash && all.dash[kind];
     if(!d){ el.innerHTML = '<div class="empty">Данных для дашборда ещё нет — снимок обновится в течение 10 минут.</div>'; return; }
-    el.innerHTML = kind === "eco" ? renderEco(d, all) : kind === "cal" ? renderCal(d, all) : renderDiary(d, all);
+    el.innerHTML = kind === "eco" ? renderEco(d, all) : kind === "cal" ? renderCal(d, all) : kind === "apparat" ? renderLoad(d, all) : renderDiary(d, all);
   });
 }
 var LAUNCH_KEY = keyFromLaunch();
