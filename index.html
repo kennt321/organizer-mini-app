@@ -176,6 +176,21 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 .hbar .tr { flex: 1; }
 .hbar .b { height: 10px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 2px; }
 .hbar .c { width: 64px; text-align: right; color: #c3c8d2; font-variant-numeric: tabular-nums; }
+/* дневник (владелец 01.12 15:45, образец origin/artifacts/dashboard-dnevnik) */
+.dgw { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.dgw .wd { font-size: 11.5px; color: var(--muted); text-align: center; padding-bottom: 2px; }
+.dg-day { aspect-ratio: 1 / 1.05; border-radius: 10px; background: #15171d; border: 1px solid #22252e; padding: 4px 5px;
+  display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+.dg-day .n { font-size: 12.5px; color: #c3c8d2; font-variant-numeric: tabular-nums; }
+.dg-day .v { font-size: 10.5px; color: #e2e6ee; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dg-day.future { opacity: .35; cursor: default; }
+.dg-day.miss .v, .dg-day.sum .v { color: var(--muted); }
+.dg-day.sum { border-style: dashed; }
+.dg-day.today { border-color: #eef0f4; }
+.dg-day.sel { outline: 2px solid var(--s1); outline-offset: 1px; }
+.dash .note { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.35; }
+.chip { display: inline-block; padding: 3px 9px; margin: 0 6px 6px 0; border-radius: 999px; background: #22252e; color: #e2e6ee; font-size: 13px; }
+.chip b { color: var(--muted); font-weight: 600; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -190,7 +205,7 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
     <section class="screen right" id="scr-project"></section>
     <section class="screen right" id="scr-test1"></section>
     <section class="screen right" id="scr-test2"></section>
-    <section class="screen right" id="scr-test3"><div class="testbox"><div class="num">3</div>Тестовый экран — проверка рулетки</div></section>
+    <section class="screen right" id="scr-test3"></section>
   </div>
   <nav></nav>
   <button class="fab" id="fabBack">‹</button>
@@ -205,7 +220,7 @@ function safeArea(){
   try { if (MAX && MAX.disableVerticalSwipes) { var r = MAX.disableVerticalSwipes(); if (r && r.catch) r.catch(function(){}); } } catch(e){}
 }
 
-var TABS = ["Сегодня", "Команды", "Проект", "Экономика", "Календарь", "Тест 3"];
+var TABS = ["Сегодня", "Команды", "Проект", "Экономика", "Календарь", "Дневник"];
 var ORDER = ["today","commands","project","test1","test2","test3"];
 var N = TABS.length;
 var state = { tab: 0, screen: null, day: 0 };   /* day — сдвиг от сегодняшнего дня при листании */
@@ -246,7 +261,7 @@ function renderMd(src){
 }
 
 /* ---------- замкнутая рулетка: табы ---------- */
-var ICONS = ["📅", "⚡", "🗂", "📈", "🗓", "3"];
+var ICONS = ["📅", "⚡", "🗂", "📈", "🗓", "📔"];
 var COPY = 7, HOME = 3;   /* лента табов = 7 копий набора, «дом» — средняя копия: запас на долгий фling */
 var nav = $("nav"), tabStep = 0, gliding = false, glideTimer = 0, idleTimer = 0;
 
@@ -361,6 +376,7 @@ function goTab(i, dir, btn){
   if(to===2 && !state.treeLoaded) loadTree();
   if(to===3 && !state.ecoLoaded) loadDash("eco");
   if(to===4 && !state.calLoaded) loadDash("cal");
+  if(to===5 && !state.diaryLoaded) loadDash("diary");
   haptic("impact");
 }
 
@@ -413,6 +429,7 @@ function refreshCurrent(){
   else if(state.tab === 1){ state.cmdsLoaded = false; loadCommands(); }
   else if(state.tab === 3){ loadDash("eco"); }
   else if(state.tab === 4){ loadDash("cal"); }
+  else if(state.tab === 5){ loadDash("diary"); }
   else if(state.tab === 2){ state.treeLoaded = false; loadTree(); }
 }
 /* ---------- кнопка «назад» ---------- */
@@ -776,8 +793,8 @@ document.addEventListener("click", function(e){
   r.setAttribute("fill", "rgba(255,255,255,0.06)");
   barTip(id, i); haptic("selectionChanged");
 });
-function hbars(list, unit, digits){
-  var mx = Math.max.apply(null, list.map(function(x){ return x.v; }).concat([0])) || 1;
+function hbars(list, unit, digits, cap){
+  var mx = cap || Math.max.apply(null, list.map(function(x){ return x.v; }).concat([0])) || 1;   /* cap — шкала «из N» */
   return list.map(function(x){
     return '<div class="hbar"><div class="n">' + esc(x.name) + '</div><div class="tr"><div class="b" style="width:' + Math.max(1, 100 * x.v / mx).toFixed(1) + '%"></div></div><div class="c">' + num(x.v, digits) + (unit || "") + '</div></div>';
   }).join("");
@@ -857,14 +874,123 @@ function renderCal(c, all){
   h += '<div class="card"><div class="row"><div class="txt muted">Источник — три календаря Google. Смены — записи на весь день в «работа / учёба», цвет записи = дружина. Даты могли поменяться: сверка — booking.kdcsozvezdie.ru/archive/.</div></div></div>';
   return h + stamp(all) + '</div>';
 }
+/* ---------- дашборд «Дневник» (владелец 01.12 15:45): по образцу origin/artifacts/dashboard-dnevnik ----------
+   Записи разбирает сервер (dashboards.diary_dash); день без записи — пропуск, не ноль. */
+var DIARY = null;
+var MOODW = ["", "плохо", "так себе", "ровно", "хорошо"], ENW = ["", "вымотан", "устал", "норм", "бодр"];
+function lines(id, o){
+  var W = 340, H = 150, L = 22, B = 22, T = 10, n = o.labels.length;
+  var step = n > 1 ? (W - L - 10) / (n - 1) : 0, x = function(i){ return L + 5 + step * i; };
+  var y = function(v){ return T + (H - T - B) * (1 - (v - 1) / 3); }, g = "";
+  [1, 2, 3, 4].forEach(function(v){
+    g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--grid)"/>' +
+         '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11.5" fill="var(--muted)">' + v + '</text>';
+  });
+  o.series.forEach(function(se, k){
+    var d = "", pen = false;
+    se.values.forEach(function(v, i){
+      if(v === null || v === undefined){ pen = false; return; }
+      d += (pen ? "L" : "M") + x(i) + "," + y(v); pen = true;
+    });
+    if(d) g += '<path d="' + d + '" fill="none" stroke="' + SER[k] + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    se.values.forEach(function(v, i){
+      if(v !== null && v !== undefined) g += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="' + SER[k] + '" stroke="#1b1d24" stroke-width="2"/>';
+    });
+  });
+  o.labels.forEach(function(l, i){
+    var every = n > 10 ? 2 : 1;
+    if(i % every === 0 || i === n - 1)
+      g += '<text x="' + x(i) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11.5" fill="var(--muted)">' + l.slice(8,10) + '</text>';
+    g += '<rect data-line="' + id + '" data-i="' + i + '" x="' + (x(i) - Math.max(step, 20)/2) + '" y="0" width="' + Math.max(step, 20) + '" height="' + H + '" fill="transparent"/>';
+  });
+  CHARTS[id] = { o: o };
+  return '<div class="card chart"><h3>' + esc(o.title) + '</h3>' + legend(o.series) +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title) + '">' + g + '</svg>' +
+    '<div class="tip" id="tip-' + id + '">Тап по дню — цифры</div>' + (o.note ? '<div class="note">' + esc(o.note) + '</div>' : "") + '</div>';
+}
+document.addEventListener("click", function(e){
+  var r = e.target.closest && e.target.closest("[data-line]");
+  if(r){
+    var c = CHARTS[r.getAttribute("data-line")], i = +r.getAttribute("data-i"), t = document.getElementById("tip-" + r.getAttribute("data-line"));
+    if(!c || !t) return;
+    var o = c.o, parts = o.series.map(function(se){ return se.name + " " + (se.values[i] === null || se.values[i] === undefined ? "—" : se.values[i]); });
+    t.textContent = dm(o.labels[i]) + ": " + (o.series.every(function(se){ return se.values[i] === null || se.values[i] === undefined; }) ? "нет записи" : parts.join(", "));
+    haptic("selectionChanged"); return;
+  }
+  var d = e.target.closest && e.target.closest("[data-dday]");
+  if(d && DIARY){
+    document.querySelectorAll(".dg-day.sel").forEach(function(x){ x.classList.remove("sel"); });
+    d.classList.add("sel");
+    var box = document.getElementById("dg-info"); if(box) box.innerHTML = dayInfo(DIARY.days[+d.getAttribute("data-dday")]);
+    haptic("selectionChanged");
+  }
+});
+function dayInfo(r){
+  if(!r) return '<div class="row"><div class="txt muted">Нажми на день в календаре.</div></div>';
+  var dt = new Date(r.date + "T00:00:00Z"), wd = ["вс","пн","вт","ср","чт","пт","сб"][dt.getUTCDay()];
+  var h = '<h3>' + dm(r.date) + ', ' + wd + '</h3>';
+  if(!r.recorded){
+    return h + '<div class="row"><div class="txt muted">' + (r.summary ? "Есть только вечерняя сводка — настроения и энергии в ней нет." : "Записи нет.") + '</div></div>';
+  }
+  var row = function(k, v){ return v ? '<div class="row"><div class="time">' + k + '</div><div class="txt">' + v + '</div></div>' : ""; };
+  h += row("Настр.", r.mood === null ? "—" : r.mood + " · " + esc(r.mood_w || MOODW[r.mood] || ""));
+  h += row("Энерг.", r.energy === null ? "—" : r.energy + " · " + esc(r.energy_w || ENW[r.energy] || ""));
+  h += row("Влияло", esc(r.influence));
+  if(r.done.length || r.miss.length)
+    h += row("Рутины", (r.done.length ? "✓ " + esc(r.done.join(", ")) : "") + (r.done.length && r.miss.length ? "<br>" : "") +
+            (r.miss.length ? '<span class="muted">✗ ' + esc(r.miss.join(", ")) + '</span>' : ""));
+  if(r.items.length)
+    h += row("День", r.items.map(function(it){ return esc(it.what) + (it.how ? ' <span class="muted">— ' + esc(it.how) + '</span>' : ""); }).join("<br>"));
+  var tg = Object.keys(r.tags || {});
+  if(tg.length) h += row("Теги", tg.map(function(t){ return '<span class="chip">#' + esc(t) + '<b>' + r.tags[t] + '</b></span>'; }).join(""));
+  h += row("Диктовка", r.dictation ? "есть" : '<span class="muted">не было</span>');
+  return h;
+}
+function renderDiary(d, all){
+  if(d.error) return '<div class="empty">Дневник не собрался: ' + esc(d.error) + '</div>';
+  DIARY = d;
+  var t = d.tiles;
+  var h = '<div class="dash">' + tiles([
+    [String(t.recorded), "записей" + (t.first ? " с " + dm(t.first) + ", дней прошло " + t.since : "")],
+    [t.mood === null ? "—" : num(t.mood, 1), "среднее настроение, 1–4"],
+    [t.energy === null ? "—" : num(t.energy, 1), "средняя энергия, 1–4"],
+    [String(t.dictation), "дней с диктовкой · сводок без оценок " + t.summaries]
+  ]);
+  var sel = -1;
+  d.days.forEach(function(r, i){ if(r.recorded && r.elapsed) sel = i; });
+  var cal = '<div class="dgw">' + ["пн","вт","ср","чт","пт","сб","вс"].map(function(w){ return '<div class="wd">' + w + '</div>'; }).join("");
+  d.days.forEach(function(r, i){
+    var cls = "dg-day" + (!r.elapsed ? " future" : r.recorded ? " rec" : r.summary ? " sum" : " miss") + (r.date === d.today ? " today" : "") + (i === sel ? " sel" : "");
+    var st = "";
+    if(r.recorded && r.mood !== null){ st = ' style="background:color-mix(in srgb, #3987e5 ' + Math.round(12 + (r.mood - 1) / 3 * 58) + '%, #15171d)"'; }
+    var v = r.recorded ? "Н" + (r.mood === null ? "—" : r.mood) + "·Э" + (r.energy === null ? "—" : r.energy) : r.summary ? "сводка" : r.elapsed ? "—" : "";
+    cal += '<div class="' + cls + '"' + (r.elapsed ? ' data-dday="' + i + '"' : "") + st + '><span class="n">' + (+r.date.slice(8,10)) + '</span><span class="v">' + v + '</span></div>';
+  });
+  cal += '</div>';
+  h += '<div class="card chart"><h3>Дни · ' + dm(d.days[0].date) + '–' + dm(d.days[d.days.length - 1].date) + '</h3>' + cal +
+       '<div class="note">Цвет — настроение: чем ярче, тем лучше. Н — настроение, Э — энергия. Пунктир — только сводка.</div></div>';
+  h += '<div class="card" id="dg-info">' + dayInfo(sel >= 0 ? d.days[sel] : null) + '</div>';
+  h += lines("dg-trend", { title: "Настроение и энергия по дням", labels: d.trend.labels,
+    series: [{ name: "настроение", values: d.trend.mood }, { name: "энергия", values: d.trend.energy }],
+    note: "С первой записи; дни без записи — разрыв линии, а не ноль." });
+  if(d.routines.length)
+    h += '<div class="card"><h3>Рутины — сделано из записанных дней</h3>' + hbars(d.routines.map(function(x){ return { name: x.name, v: x.done }; }), " из " + Math.max.apply(null, d.routines.map(function(x){ return x.of; })), 0,
+           Math.max.apply(null, d.routines.map(function(x){ return x.of; }))) +
+         '<div class="note">' + d.routines.map(function(x){ return esc(x.name) + " " + x.done + " из " + x.of; }).join(" · ") + '</div></div>';
+  if(d.tags.length)
+    h += '<div class="card"><h3>Теги в «Дне» и диктовке</h3>' + hbars(d.tags.map(function(x){ return { name: "#" + x.tag, v: x.mentions }; }), "", 0) +
+         '<div class="note">Число — упоминаний; теги брифа (настроение, энергия, рутины) не считаются.</div></div>';
+  h += '<div class="card"><div class="row"><div class="txt muted">Источник — записи дневника за вечер (дневник/ГГГГ-ММ-ДД.md). Дашборд наполняется сам с каждой новой записью.</div></div></div>';
+  return h + stamp(all) + '</div>';
+}
 function loadDash(kind){
-  var el = kind === "eco" ? screens.test1 : screens.test2;
-  state[kind === "eco" ? "ecoLoaded" : "calLoaded"] = true;
+  var el = { eco: screens.test1, cal: screens.test2, diary: screens.test3 }[kind];
+  state[kind + "Loaded"] = true;
   el.innerHTML = '<div class="loading">Загрузка…</div>';
   withData(el, function(all){
     var d = all.dash && all.dash[kind];
     if(!d){ el.innerHTML = '<div class="empty">Данных для дашборда ещё нет — снимок обновится в течение 10 минут.</div>'; return; }
-    el.innerHTML = kind === "eco" ? renderEco(d, all) : renderCal(d, all);
+    el.innerHTML = kind === "eco" ? renderEco(d, all) : kind === "cal" ? renderCal(d, all) : renderDiary(d, all);
   });
 }
 var LAUNCH_KEY = keyFromLaunch();
