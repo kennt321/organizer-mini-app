@@ -157,6 +157,25 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 .stamp { color: #6b7280; font-size: 13px; text-align: center; padding: 12px 0 4px; }
 .testbox { text-align: center; padding-top: 60px; font-size: 20px; color: #c7cdd8; }
 .testbox .num { font-size: 64px; font-weight: 700; color: #5b8def; margin-bottom: 8px; }
+
+/* дашборды «Экономика» и «Календарь» (владелец 01.12 15:26); цвета — проверенная палитра для тёмного фона */
+.dash { --s1:#3987e5; --s2:#d95926; --s3:#199e70; --muted:#8b93a3; --grid:#262932; }
+.dash h2 { font-size: 19px; margin-bottom: 12px; }
+.dash h3 { font-size: 15px; font-weight: 700; color: #e2e6ee; margin: 4px 0 8px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.tile { background: #1b1d24; border: 1px solid #2a2d37; border-radius: 16px; padding: 12px 14px; }
+.tile .v { font-size: 26px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tile .l { font-size: 13px; color: #9aa1ae; margin-top: 2px; line-height: 1.3; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 6px; font-size: 13px; color: #c3c8d2; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .tip { min-height: 20px; font-size: 13px; color: #c3c8d2; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.chart .note { font-size: 12px; color: #6b7280; margin-top: 4px; }
+.hbar { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; color: #e2e6ee; }
+.hbar .n { width: 92px; flex: 0 0 auto; }
+.hbar .tr { flex: 1; }
+.hbar .b { height: 10px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 2px; }
+.hbar .c { width: 64px; text-align: right; color: #c3c8d2; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -169,8 +188,8 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
     <section class="screen active" id="scr-today"></section>
     <section class="screen right" id="scr-commands"></section>
     <section class="screen right" id="scr-project"></section>
-    <section class="screen right" id="scr-test1"><div class="testbox"><div class="num">1</div>Тестовый экран — проверка рулетки</div></section>
-    <section class="screen right" id="scr-test2"><div class="testbox"><div class="num">2</div>Тестовый экран — проверка рулетки</div></section>
+    <section class="screen right" id="scr-test1"></section>
+    <section class="screen right" id="scr-test2"></section>
     <section class="screen right" id="scr-test3"><div class="testbox"><div class="num">3</div>Тестовый экран — проверка рулетки</div></section>
   </div>
   <nav></nav>
@@ -186,7 +205,7 @@ function safeArea(){
   try { if (MAX && MAX.disableVerticalSwipes) { var r = MAX.disableVerticalSwipes(); if (r && r.catch) r.catch(function(){}); } } catch(e){}
 }
 
-var TABS = ["Сегодня", "Команды", "Проект", "Тест 1", "Тест 2", "Тест 3"];
+var TABS = ["Сегодня", "Команды", "Проект", "Экономика", "Календарь", "Тест 3"];
 var ORDER = ["today","commands","project","test1","test2","test3"];
 var N = TABS.length;
 var state = { tab: 0, screen: null, day: 0 };   /* day — сдвиг от сегодняшнего дня при листании */
@@ -227,7 +246,7 @@ function renderMd(src){
 }
 
 /* ---------- замкнутая рулетка: табы ---------- */
-var ICONS = ["📅", "⚡", "🗂", "1", "2", "3"];
+var ICONS = ["📅", "⚡", "🗂", "📈", "🗓", "3"];
 var COPY = 7, HOME = 3;   /* лента табов = 7 копий набора, «дом» — средняя копия: запас на долгий фling */
 var nav = $("nav"), tabStep = 0, gliding = false, glideTimer = 0, idleTimer = 0;
 
@@ -340,6 +359,8 @@ function goTab(i, dir, btn){
   if(to===0 && !state.todayLoaded) loadToday();
   if(to===1 && !state.cmdsLoaded) loadCommands();
   if(to===2 && !state.treeLoaded) loadTree();
+  if(to===3 && !state.ecoLoaded) loadDash("eco");
+  if(to===4 && !state.calLoaded) loadDash("cal");
   haptic("impact");
 }
 
@@ -390,7 +411,9 @@ function refreshCurrent(){
   if(state.tab === 0 && state.day){ state.forceReload = false; state.day = 0; renderDays(0); haptic("impact"); return; }  /* тап по «Сегодня» — назад к сегодня */
   if(state.tab === 0){ state.todayLoaded = false; loadToday(); }
   else if(state.tab === 1){ state.cmdsLoaded = false; loadCommands(); }
-  else { state.treeLoaded = false; loadTree(); }
+  else if(state.tab === 3){ loadDash("eco"); }
+  else if(state.tab === 4){ loadDash("cal"); }
+  else if(state.tab === 2){ state.treeLoaded = false; loadTree(); }
 }
 /* ---------- кнопка «назад» ---------- */
 function goBack(){
@@ -673,6 +696,176 @@ function stamp(all){
   var d = new Date(all.at);
   var p = function(n){ return (n<10?"0":"")+n; };
   return '<div class="stamp">обновлено ' + p(d.getDate()) + "." + p(d.getMonth()+1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + '</div>';
+}
+
+/* ---------- дашборды: «Экономика» (Тест 1) и «Календарь» (Тест 2), владелец 01.12 15:26 ----------
+   Цифры считает сервер (tools/dashboards.py), здесь только рисунок. Пропуск (null) — пропуском, не нулём. */
+var SER = ["var(--s1)", "var(--s2)", "var(--s3)"];
+function dm(iso){ return iso.slice(8,10) + "." + iso.slice(5,7); }
+function num(v, d){ if(v === null || v === undefined) return "—"; var k = Math.pow(10, d||0); return String(Math.round(v*k)/k).replace(".", ","); }
+function tiles(list){
+  return '<div class="tiles">' + list.map(function(t){
+    return '<div class="tile"><div class="v">' + esc(t[0]) + '</div><div class="l">' + esc(t[1]) + '</div></div>';
+  }).join("") + '</div>';
+}
+function legend(series){
+  if(series.length < 2) return "";
+  return '<div class="legend">' + series.map(function(s, i){ return '<span><i style="background:' + SER[i] + '"></i>' + esc(s.name) + '</span>'; }).join("") + '</div>';
+}
+function niceMax(v){ if(v <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+/* столбики по дням, сегменты стопкой; тап по дню — подпись под графиком */
+var CHARTS = {};
+function bars(id, o){
+  var W = 340, H = 160, L = 32, B = 22, T = 8, n = o.labels.length;
+  var tot = o.labels.map(function(_, i){
+    var s = 0, any = false;
+    o.series.forEach(function(se){ var v = se.values[i]; if(v !== null && v !== undefined){ s += v; any = true; } });
+    return any ? s : null;
+  });
+  var mx = niceMax(Math.max.apply(null, tot.map(function(v){ return v || 0; })));
+  var step = (W - L) / n, bw = Math.max(4, Math.min(22, step * 0.62));
+  var y = function(v){ return T + (H - T - B) * (1 - v / mx); };
+  var g = "";
+  [0, 0.5, 1].forEach(function(f){
+    var yy = y(mx * f);
+    g += '<line x1="' + L + '" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--grid)" stroke-width="1"/>' +
+         '<text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11.5" fill="var(--muted)">' + num(mx * f, mx < 5 ? 1 : 0) + '</text>';
+  });
+  if(o.today !== undefined && o.today >= 0){
+    var tx = L + step * (o.today + 0.5);
+    g += '<rect x="' + (tx - step/2) + '" y="' + T + '" width="' + step + '" height="' + (H - T - B) + '" fill="#ffffff" opacity="0.04"/>';
+  }
+  for(var i = 0; i < n; i++){
+    var cx = L + step * (i + 0.5), base = H - B, acc = 0, segs = [];
+    o.series.forEach(function(se, k){ var v = se.values[i]; if(v) segs.push([k, v]); });
+    segs.forEach(function(sg, j){
+      var y0 = y(acc), y1 = y(acc + sg[1]); acc += sg[1];
+      var top = y1 + (j ? 0 : 0), bot = y0 - (j ? 2 : 0), h = Math.max(1, bot - top), x = cx - bw/2;
+      if(j === segs.length - 1 && h > 4){
+        g += '<path d="M' + x + ',' + bot + 'V' + (top + 4) + 'Q' + x + ',' + top + ' ' + (x + 4) + ',' + top + 'H' + (x + bw - 4) +
+             'Q' + (x + bw) + ',' + top + ' ' + (x + bw) + ',' + (top + 4) + 'V' + bot + 'Z" fill="' + SER[sg[0]] + '"/>';
+      } else {
+        g += '<rect x="' + x + '" y="' + top + '" width="' + bw + '" height="' + h + '" fill="' + SER[sg[0]] + '"/>';
+      }
+    });
+    if(tot[i] === null) g += '<text x="' + cx + '" y="' + (base - 4) + '" text-anchor="middle" font-size="11.5" fill="var(--muted)">—</text>';
+    var lbl = o.labels[i], every = n > 10 ? 2 : 1, isT = i === o.today;
+    if(isT || (i % every === (o.today || 0) % every))
+      g += '<text x="' + cx + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11.5" fill="' + (isT ? "#eef0f4" : "var(--muted)") + '"' + (isT ? ' font-weight="700"' : '') + '>' + lbl.slice(8,10) + '</text>';
+    g += '<rect data-chart="' + id + '" data-i="' + i + '" x="' + (cx - step/2) + '" y="0" width="' + step + '" height="' + H + '" fill="transparent"/>';
+  }
+  CHARTS[id] = { o: o, tot: tot };
+  return '<div class="card chart"><h3>' + esc(o.title) + '</h3>' + legend(o.series) +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title) + '">' + g + '</svg>' +
+    '<div class="tip" id="tip-' + id + '">' + esc(o.hint || "Тап по дню — цифры") + '</div>' +
+    (o.note ? '<div class="note">' + esc(o.note) + '</div>' : "") + '</div>';
+}
+function barTip(id, i){
+  var c = CHARTS[id]; if(!c) return;
+  var o = c.o, t = document.getElementById("tip-" + id); if(!t) return;
+  if(c.tot[i] === null){ t.textContent = dm(o.labels[i]) + ": нет данных"; return; }
+  var parts = o.series.map(function(se){ return (o.series.length > 1 ? se.name + " " : "") + num(se.values[i], o.digits) + (o.unit || ""); });
+  t.textContent = dm(o.labels[i]) + ": " + parts.join(", ") + (o.series.length > 1 ? " — всего " + num(c.tot[i], o.digits) + (o.unit || "") : "") +
+    (o.est && o.est[i] ? " (примерно)" : "");
+}
+document.addEventListener("click", function(e){
+  var r = e.target.closest && e.target.closest("[data-chart]");
+  if(!r) return;
+  var id = r.getAttribute("data-chart"), i = +r.getAttribute("data-i");
+  document.querySelectorAll('[data-chart="' + id + '"]').forEach(function(x){ x.setAttribute("fill", "transparent"); });
+  r.setAttribute("fill", "rgba(255,255,255,0.06)");
+  barTip(id, i); haptic("selectionChanged");
+});
+function hbars(list, unit, digits){
+  var mx = Math.max.apply(null, list.map(function(x){ return x.v; }).concat([0])) || 1;
+  return list.map(function(x){
+    return '<div class="hbar"><div class="n">' + esc(x.name) + '</div><div class="tr"><div class="b" style="width:' + Math.max(1, 100 * x.v / mx).toFixed(1) + '%"></div></div><div class="c">' + num(x.v, digits) + (unit || "") + '</div></div>';
+  }).join("");
+}
+function renderEco(d, all){
+  if(d.error) return '<div class="empty">Экономика не собралась: ' + esc(d.error) + '</div>';
+  var t = d.tiles, ti = d.days.indexOf(d.today);
+  var h = '<div class="dash">' + tiles([
+    [String(t.today_turns), "ходов сегодня, на работу " + t.today_work + "%"],
+    [num(t.today_rub, 1) + " ₽", "деньги API сегодня"],
+    ["$" + num(t.today_claude, 1), "Claude по прайсу сегодня — по подписке не расход"],
+    [num(t.week_rub, 0) + " ₽", "API за 7 дней · Claude $" + num(t.week_claude, 0)]
+  ]);
+  h += bars("eco-turns", { title: "Ходы по дням", labels: d.days, today: ti, series: d.kinds });
+  h += bars("eco-rub", { title: "Деньги API, ₽ в день", labels: d.days, today: ti, unit: " ₽", digits: 1,
+    series: [{ name: "₽", values: d.rub }], est: d.rub_est,
+    note: "До 01.12 — примерно: по старому полю цены (RouterAI в ₽, OpenRouter $ × 100)." });
+  h += bars("eco-claude", { title: "Claude по прайсу API, $ в день", labels: d.days, today: ti, unit: "", digits: 2,
+    series: [{ name: "$", values: d.claude_usd }], note: "Не деньги: столько стоили бы те же ходы по API. По подписке — доля окна." });
+  h += '<div class="card"><h3>Кто отвечал, 7 дней</h3>' + hbars(d.who.map(function(x){ return { name: x.name === "—" ? "без ответа" : x.name, v: x.n }; }), "", 0) + '</div>';
+  if(d.rub_by && d.rub_by.length)
+    h += '<div class="card"><h3>Деньги API по движкам, 7 дней</h3>' + hbars(d.rub_by.map(function(x){ return { name: x.name, v: x.rub }; }), " ₽", 1) + '</div>';
+  h += '<div class="card"><div class="row"><div class="txt muted">Среднее время хода ' + num(t.sec_avg, 0) + ' с · память за ход ' +
+       (t.kb_avg === null ? "— (пишется с 01.12)" : num(t.kb_avg, 1) + " КБ") + ' · проверка программы за 7 дней: ' + d.flags + '</div></div></div>';
+  return h + stamp(all) + '</div>';
+}
+var DR = { "Созвездие": 0, "им. Бонивура": 1, "Азимут": 2 };
+function gantt(c){
+  var a = Date.parse(c.range[0]), b = Date.parse(c.range[1]) + 864e5, W = 340, L = 0, rowH = 38, T = 20;
+  var x = function(iso){ return L + (W - L) * (Date.parse(iso) - a) / (b - a); };
+  var H = T + rowH * Math.max(1, c.shifts.length) + 4, g = "";
+  for(var t = a; t < b; t += 864e5){
+    var d = new Date(t);
+    if(d.getDay() === 1){   /* только понедельники: метка месяца рядом с понедельником налезала */
+      var xx = x(new Date(t).toISOString().slice(0,10));
+      g += '<line x1="' + xx + '" x2="' + xx + '" y1="' + (T - 4) + '" y2="' + H + '" stroke="var(--grid)"/>' +
+           '<text x="' + (xx + 2) + '" y="10" font-size="11" fill="var(--muted)">' + (d.getDate() < 10 ? "0" : "") + d.getDate() + "." + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + '</text>';
+    }
+  }
+  c.shifts.forEach(function(s, i){
+    var x0 = Math.max(L, x(s.from)), x1 = Math.min(W, x(s.to) + (W - L) * 864e5 / (b - a)), yy = T + i * rowH;
+    var col = DR[s.druzhina] !== undefined ? SER[DR[s.druzhina]] : "var(--muted)";
+    g += '<rect x="' + x0 + '" y="' + (yy + 3) + '" width="' + Math.max(3, x1 - x0) + '" height="12" rx="4" fill="' + col + '"/>' +
+         '<text x="' + Math.max(0, Math.min(x0, W - 6.2 * (Math.min(s.title.length, 40) + 13))) + '" y="' + (yy + 30) + '" font-size="12" fill="#e2e6ee">' + esc(s.title.length > 40 ? s.title.slice(0, 39) + "…" : s.title) +
+         '<tspan fill="var(--muted)"> ' + dm(s.from) + '–' + dm(s.to) + '</tspan></text>';
+  });
+  var tx = x(c.today) + (W - L) * 0.5 * 864e5 / (b - a);
+  g += '<line x1="' + tx + '" x2="' + tx + '" y1="' + (T - 4) + '" y2="' + H + '" stroke="#eef0f4" stroke-width="1.5" stroke-dasharray="3 3"/>';
+  var used = {}; c.shifts.forEach(function(s){ used[s.druzhina] = 1; });
+  var leg = Object.keys(used).map(function(k){ return { name: k }; });
+  var lg = leg.length ? '<div class="legend">' + leg.map(function(s){ var i = DR[s.name]; return '<span><i style="background:' + (i !== undefined ? SER[i] : "var(--muted)") + '"></i>' + esc(s.name) + '</span>'; }).join("") + '<span style="color:var(--muted)">┆ сегодня</span></div>' : "";
+  return '<div class="card chart"><h3>Смены по дружинам · ' + dm(c.range[0]) + '–' + dm(c.range[1]) + '</h3>' + lg +
+    (c.shifts.length ? '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Смены">' + g + '</svg>' : '<div class="tip">В этом окне смен в календаре нет</div>') + '</div>';
+}
+function renderCal(c, all){
+  if(c.error) return '<div class="empty">Календарь не собрался: ' + esc(c.error) + '</div>';
+  var t = c.tiles, f = c.findings, ld = c.load;
+  var h = '<div class="dash">' + tiles([
+    [String(t.today_n), "событий сегодня, работа " + num(t.today_work_h, 1) + " ч"],
+    [String(t.week_n), "событий на 7 дней вперёд"],
+    [String(t.overlaps), "наложений в работе за неделю"],
+    [String(t.shifts_now), "смен идёт сейчас"]
+  ]);
+  h += bars("cal-load", { title: "Загрузка по дням, часы", labels: ld.days, today: ld.today, unit: " ч", digits: 1, series: ld.series,
+    note: "Неделя назад и неделя вперёд; только события со временем, дубль в двух календарях — один раз." });
+  h += gantt(c);
+  var fl = [];
+  f.parallel.forEach(function(x){ fl.push("Параллельно: " + x); });
+  f.clash.forEach(function(x){ fl.push("⚠ Наложение внутри дружины: " + x); });
+  f.gaps.forEach(function(x){ fl.push("Окно: " + x); });
+  f.free.forEach(function(x){ fl.push("Без смен: " + x); });
+  h += '<div class="card"><h3>Выводы по сменам</h3>' + (fl.length ? fl.map(function(x){ return '<div class="row"><div class="txt">' + esc(x) + '</div></div>'; }).join("")
+       : '<div class="row"><div class="txt muted">Параллельных смен, окон, наложений и дней без смен в окне нет.</div></div>') + '</div>';
+  h += '<div class="card"><h3>Наложения в «работа / учёба», неделя</h3>' + (c.overlaps.length ? c.overlaps.map(function(o){
+       return '<div class="row"><div class="time">' + dm(o.date) + '</div><div class="txt">' + esc(o.a) + '<br><span class="muted">∥ ' + esc(o.b) + '</span></div></div>'; }).join("")
+       : '<div class="row"><div class="txt muted">Наложений нет</div></div>') + '</div>';
+  h += '<div class="card"><div class="row"><div class="txt muted">Источник — три календаря Google. Смены — записи на весь день в «работа / учёба», цвет записи = дружина. Даты могли поменяться: сверка — booking.kdcsozvezdie.ru/archive/.</div></div></div>';
+  return h + stamp(all) + '</div>';
+}
+function loadDash(kind){
+  var el = kind === "eco" ? screens.test1 : screens.test2;
+  state[kind === "eco" ? "ecoLoaded" : "calLoaded"] = true;
+  el.innerHTML = '<div class="loading">Загрузка…</div>';
+  withData(el, function(all){
+    var d = all.dash && all.dash[kind];
+    if(!d){ el.innerHTML = '<div class="empty">Данных для дашборда ещё нет — снимок обновится в течение 10 минут.</div>'; return; }
+    el.innerHTML = kind === "eco" ? renderEco(d, all) : renderCal(d, all);
+  });
 }
 var LAUNCH_KEY = keyFromLaunch();
 if(LAUNCH_KEY) saveKey(LAUNCH_KEY);
