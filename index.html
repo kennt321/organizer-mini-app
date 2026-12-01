@@ -834,7 +834,7 @@ function gantt(c){
            '<text x="' + (xx + 2) + '" y="10" font-size="11" fill="var(--muted)">' + (d.getDate() < 10 ? "0" : "") + d.getDate() + "." + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + '</text>';
     }
   }
-  c.shifts.forEach(function(s, i){
+  c.shifts.slice().sort(function(p, q){ return (q.home ? 1 : 0) - (p.home ? 1 : 0) || (p.from < q.from ? -1 : p.from > q.from ? 1 : 0); }).forEach(function(s, i){   /* наша дружина сверху */
     var x0 = Math.max(L, x(s.from)), x1 = Math.min(W, x(s.to) + (W - L) * 864e5 / (b - a)), yy = T + i * rowH;
     var col = DR[s.druzhina] !== undefined ? SER[DR[s.druzhina]] : "var(--muted)";
     g += '<rect x="' + x0 + '" y="' + (yy + 3) + '" width="' + Math.max(3, x1 - x0) + '" height="12" rx="4" fill="' + col + '"/>' +
@@ -846,7 +846,7 @@ function gantt(c){
   var used = {}; c.shifts.forEach(function(s){ used[s.druzhina] = 1; });
   var leg = Object.keys(used).map(function(k){ return { name: k }; });
   var lg = leg.length ? '<div class="legend">' + leg.map(function(s){ var i = DR[s.name]; return '<span><i style="background:' + (i !== undefined ? SER[i] : "var(--muted)") + '"></i>' + esc(s.name) + '</span>'; }).join("") + '<span style="color:var(--muted)">┆ сегодня</span></div>' : "";
-  return '<div class="card chart"><h3>Смены по дружинам · ' + dm(c.range[0]) + '–' + dm(c.range[1]) + '</h3>' + lg +
+  return '<div class="card chart"><h3>Смены Аппаратной · ' + dm(c.range[0]) + '–' + dm(c.range[1]) + '</h3>' + lg +
     (c.shifts.length ? '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Смены">' + g + '</svg>' : '<div class="tip">В этом окне смен в календаре нет</div>') + '</div>';
 }
 function renderCal(c, all){
@@ -858,11 +858,21 @@ function renderCal(c, all){
     [String(t.overlaps), "наложений в работе за неделю"],
     [String(t.shifts_now), "смен идёт сейчас"]
   ]);
+  var ap = c.apparat;
+  if(ap && !ap.error){
+    var tw = ap.series.reduce(function(s, se){ return s + se.values[ap.today]; }, 0);
+    var two = ap.two.map(function(v, i){ return v ? dm(ap.days[i]) + " " + num(v, 1) + " ч" : ""; }).filter(function(x){ return x; });
+    h += bars("cal-apparat", { title: "Аппаратная по дням, часы · сегодня " + num(tw, 1) + " ч", labels: ap.days, today: ap.today, unit: " ч", digits: 1, series: ap.series,
+      note: "Общее по Аппаратной, не только твоё: мероприятия + подготовка (репетиции, запись, проверка, монтаж 15–30 мин до начала) + раскач; наложения не считаются дважды. " +
+            "До сегодня — подтверждённое (подневки и правки), без пунктов «по сетке»; дальше — план как есть." +
+            (two.length ? " Две площадки сразу (нужны двое): " + two.join(", ") + "." : "") });
+  }
   h += bars("cal-load", { title: "Загрузка по дням, часы", labels: ld.days, today: ld.today, unit: " ч", digits: 1, series: ld.series,
     note: "Неделя назад и неделя вперёд; только события со временем, дубль в двух календарях — один раз." });
   h += gantt(c);
   var fl = [];
-  f.parallel.forEach(function(x){ fl.push("Параллельно: " + x); });
+  (f.together || []).forEach(function(x){ fl.push("Одновременно на Аппаратной: " + x); });
+  f.parallel.forEach(function(x){ fl.push("Другая дружина, для справки: " + x); });
   f.clash.forEach(function(x){ fl.push("⚠ Наложение внутри дружины: " + x); });
   f.gaps.forEach(function(x){ fl.push("Окно: " + x); });
   f.free.forEach(function(x){ fl.push("Без смен: " + x); });
@@ -871,7 +881,7 @@ function renderCal(c, all){
   h += '<div class="card"><h3>Наложения в «работа / учёба», неделя</h3>' + (c.overlaps.length ? c.overlaps.map(function(o){
        return '<div class="row"><div class="time">' + dm(o.date) + '</div><div class="txt">' + esc(o.a) + '<br><span class="muted">∥ ' + esc(o.b) + '</span></div></div>'; }).join("")
        : '<div class="row"><div class="txt muted">Наложений нет</div></div>') + '</div>';
-  h += '<div class="card"><div class="row"><div class="txt muted">Источник — три календаря Google. Смены — записи на весь день в «работа / учёба», цвет записи = дружина. Даты могли поменяться: сверка — booking.kdcsozvezdie.ru/archive/.</div></div></div>';
+  h += '<div class="card"><div class="row"><div class="txt muted">Источник — три календаря Google. Смены — записи на весь день в «работа / учёба», цвет записи = дружина; наша — «Созвездие», другие дружины (летом Бонивур, в сентябре Азимут) — для справки. Даты могли поменяться: сверка — booking.kdcsozvezdie.ru/archive/.</div></div></div>';
   return h + stamp(all) + '</div>';
 }
 /* ---------- дашборд «Дневник» (владелец 01.12 15:45): по образцу origin/artifacts/dashboard-dnevnik ----------
