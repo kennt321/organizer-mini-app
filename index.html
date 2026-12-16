@@ -195,6 +195,11 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 .chip.on { background: var(--s1); color: #fff; font-weight: 600; }
 [data-lday] { cursor: pointer; }
 [data-lday].sel { background: rgba(255,255,255,0.06); border-radius: 8px; }
+.billing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr)); gap:8px; margin:10px 0; }
+.billing-grid a { display:flex; flex-direction:column; justify-content:center; min-height:48px; padding:8px 10px; border-radius:12px; background:#222d40; border:1px solid #344d70; color:#eef4ff; text-decoration:none; font-size:14px; font-weight:600; }
+.billing-grid a:active { background:#324d72; }
+.billing-grid a:focus-visible { outline:2px solid #84b7ff; }
+.billing-grid small { margin-top:4px; color:#a9caff; font-size:12px; font-weight:400; }
 </style>
 </head>
 <body>
@@ -806,8 +811,31 @@ function hbars(list, unit, digits, cap){
     return '<div class="hbar"><div class="n">' + esc(x.name) + '</div><div class="tr"><div class="b" style="width:' + Math.max(1, 100 * x.v / mx).toFixed(1) + '%"></div></div><div class="c">' + num(x.v, digits) + (unit || "") + '</div></div>';
   }).join("");
 }
+var BILLING = [
+  ["RouterAI", "Пополнить", "https://routerai.ru/settings/billing"],
+  ["OpenRouter", "Пополнить", "https://openrouter.ai/credits"],
+  ["DeepSeek", "Пополнить", "https://platform.deepseek.com/top_up"],
+  ["OpenAI API", "Баланс и оплата", "https://platform.openai.com/settings/organization/billing/overview"],
+  ["Claude", "Подписка", "https://claude.ai/settings/billing"],
+  ["Codex · ChatGPT", "Подписка", "https://chatgpt.com/#settings/Billing"],
+  ["Antigravity", "Пополнить кредиты", "https://one.google.com/ai/credits"]
+];
+function billingCard(){
+  return '<div class="card"><h3>Оплата и подписки</h3><div class="billing-grid">' + BILLING.map(function(b,i){
+    return '<a data-billing="'+i+'" href="'+b[2]+'" target="_blank" rel="noopener noreferrer">'+esc(b[0])+'<small>'+esc(b[1])+' ↗</small></a>';
+  }).join('') + '</div><div class="muted">Личный кабинет откроется в системном браузере. Оплату подтверждаете там.</div></div>';
+}
+screens.test1.addEventListener('click', function(e){
+  var link = e.target.closest && e.target.closest('a[data-billing]');
+  if(!link) return;
+  var item = BILLING[Number(link.dataset.billing)];
+  if(!item || link.getAttribute('href') !== item[2]) { e.preventDefault(); return; }
+  if(MAX && MAX.initData && typeof MAX.openLink === 'function'){
+    try { MAX.openLink(item[2]); e.preventDefault(); } catch(err) { /* обычная ссылка остаётся доступной */ }
+  }
+});
 function renderEco(d, all){
-  if(d.error) return '<div class="empty">Экономика не собралась: ' + esc(d.error) + '</div>';
+  if(d.error) return billingCard() + '<div class="empty">Экономика не собралась: ' + esc(d.error) + '</div>';
   var t = d.tiles, ti = d.days.indexOf(d.today);
   var h = '<div class="dash">' + tiles([
     [String(t.today_turns), "ходов сегодня, на работу " + t.today_work + "%"],
@@ -815,6 +843,7 @@ function renderEco(d, all){
     ["$" + num(t.today_claude, 1), "Claude по прайсу сегодня — по подписке не расход"],
     [num(t.week_rub, 0) + " ₽", "API за 7 дней · Claude $" + num(t.week_claude, 0)]
   ]);
+  h += billingCard();
   h += bars("eco-turns", { title: "Ходы по дням", labels: d.days, today: ti, series: d.kinds });
   h += bars("eco-rub", { title: "Деньги API, ₽ в день", labels: d.days, today: ti, unit: " ₽", digits: 1,
     series: [{ name: "₽", values: d.rub }], est: d.rub_est,
@@ -1107,7 +1136,7 @@ function loadDash(kind){
   el.innerHTML = '<div class="loading">Загрузка…</div>';
   withData(el, function(all){
     var d = all.dash && all.dash[kind];
-    if(!d){ el.innerHTML = '<div class="empty">Данных для дашборда ещё нет — снимок обновится в течение 10 минут.</div>'; return; }
+    if(!d){ el.innerHTML = (kind === 'eco' ? billingCard() : '') + '<div class="empty">Данных для дашборда ещё нет — снимок обновится в течение 10 минут.</div>'; return; }
     el.innerHTML = kind === "eco" ? renderEco(d, all) : kind === "cal" ? renderCal(d, all) : kind === "apparat" ? renderLoad(d, all) : renderDiary(d, all);
   });
 }
