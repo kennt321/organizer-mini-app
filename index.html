@@ -366,13 +366,21 @@ function goTab(i, dir, btn){
     delta = (to - state.tab + N) % N;
     if(delta > N/2) delta -= N;          /* кратчайший путь по кругу */
   }
+  /* Направление задаёт движение по кругу, включая Нагрузка ↔ Сегодня.
+     Остальные экраны переставляем без анимации, чтобы они не пересекали окно. */
+  var from = state.tab, incoming = screens[ORDER[to]], outgoing = screens[ORDER[from]];
+  var forward = delta > 0;
   for(var k=0;k<N;k++){
+    if(k === from) continue;
     var el = screens[ORDER[k]];
-    el.className = "screen";
-    if(k<to) el.classList.add("left");
-    else if(k>to) el.classList.add("right");
-    else el.classList.add("active");
+    el.style.transition = "none";
+    var right = k === to ? forward : ((k - to + N) % N <= N / 2);
+    el.className = "screen " + (right ? "right" : "left");
   }
+  void incoming.offsetWidth;  /* зафиксировать стартовую сторону до анимации */
+  for(var j=0;j<N;j++) screens[ORDER[j]].style.transition = "";
+  outgoing.className = "screen " + (forward ? "left" : "right");
+  incoming.className = "screen active";
   state.tab = to;
   setActiveTab(to);
   /* тап — лента стоит на месте (кнопка и так под пальцем); свайп — только если таб ушёл за край */
