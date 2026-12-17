@@ -70,38 +70,99 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 .fab.show { display: flex; }
 .fab:active { transform: scale(.9); }
 
-/* дерево проекта */
-.folder { margin-bottom: 8px; }
-.folder > .frow {
-  display: flex; align-items: center; gap: 12px; padding: 16px 14px; border-radius: 16px;
-  cursor: pointer; font-weight: 600; font-size: 17px;
+/* дерево проекта и просмотрщик */
+.proj-search { display: flex; gap: 8px; margin: 4px 0 12px; position: sticky; top: 0; z-index: 5; background: #0f1013; padding: 4px 0 6px; }
+.proj-search input {
+  flex: 1; min-width: 0; padding: 11px 14px; border-radius: 14px;
+  border: 1px solid #262932; background: #171920; color: #eef0f4; font-size: 15px;
+  user-select: text; -webkit-user-select: text;
 }
-.folder > .frow:active, .file:active { background: #1e2129; }
-.folder > .frow .chev { margin-left: auto; color: #6b7280; transition: .15s; font-size: 20px; }
-.folder.open > .frow .chev { transform: rotate(90deg); }
-.folder .files { display: none; padding-left: 16px; border-left: 1px solid #262932; margin-left: 20px; }
-.folder.open .files { display: block; }
-.file {
-  display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
-  cursor: pointer; font-size: 16px; color: #c7cdd8;
+.proj-search input:focus { outline: none; border-color: #5b8def; }
+.proj-search button {
+  padding: 0 14px; border-radius: 14px; border: 1px solid #2b303c;
+  background: #1b1d24; color: #c7cdd8; font-size: 14px; font-weight: 600; cursor: pointer;
 }
-.file .doc { color: #5b8def; font-size: 18px; }
+.tree-dir { margin-bottom: 4px; }
+.tree-row {
+  display: flex; align-items: center; gap: 10px; padding: 12px 12px; border-radius: 14px;
+  cursor: pointer; font-weight: 600; font-size: 16px; color: #eef0f4;
+}
+.tree-row:active, .tree-file:active { background: #1e2129; }
+.tree-row .ic { font-size: 18px; line-height: 1; flex: 0 0 auto; }
+.tree-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-row .cnt { font-size: 12px; color: #6b7280; font-variant-numeric: tabular-nums; }
+.tree-row .chev { color: #6b7280; transition: transform .15s; font-size: 18px; flex: 0 0 auto; }
+.tree-dir.open > .tree-row .chev { transform: rotate(90deg); }
+.tree-dir > .tree-children { display: none; padding-left: 12px; border-left: 1px solid #262932; margin-left: 18px; }
+.tree-dir.open > .tree-children { display: block; }
+.tree-dir.tree-flash > .tree-row { background: rgba(91,141,239,.22); transition: background .6s ease; }
+.tree-file {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px;
+  cursor: pointer; font-size: 15px; color: #c7cdd8;
+}
+.tree-file .doc { color: #5b8def; font-size: 16px; flex: 0 0 auto; }
+.tree-file .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-file .fpath { display: block; font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-file .sz { font-size: 11.5px; color: #6b7280; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+
+/* панель документа и навигация */
+.doc-bar { margin: 2px 0 14px; padding-bottom: 10px; border-bottom: 1px solid #22252e; }
+.doc-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.doc-back, .doc-tree {
+  padding: 7px 12px; border-radius: 12px; border: 1px solid #2d3548;
+  background: #1b2232; color: #d6e4ff; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.doc-tree { background: #181a22; border-color: #2a2d37; color: #b8c0cf; }
+.doc-back:active, .doc-tree:active { transform: scale(.96); }
+.doc-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; color: #8b93a3; margin-bottom: 6px; }
+.doc-crumbs .crumb { color: #7aa7ff; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+.doc-crumbs .crumb:active { background: #1e2534; }
+.doc-crumbs .sep { color: #4b5363; }
+.doc-meta { font-size: 12px; color: #6b7280; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
 
 /* md-рендер */
-.md { line-height: 1.55; font-size: 16px; color: #d6dae2; user-select: text; -webkit-user-select: text; }
-.md h1, .md h2, .md h3, .md h4 { margin: 20px 0 10px; font-weight: 700; letter-spacing: -0.01em; }
+.md { line-height: 1.55; font-size: 16px; color: #d6dae2; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.md h1, .md h2, .md h3, .md h4 { margin: 20px 0 10px; font-weight: 700; letter-spacing: -0.01em; scroll-margin-top: 12px; }
 .md h1 { font-size: 24px; } .md h2 { font-size: 20px; } .md h3 { font-size: 17px; }
 .md h4 { font-size: 16px; color: #c7cdd8; }
 .md p { margin: 8px 0; }
 .md ul, .md ol { margin: 8px 0; padding-left: 22px; }
 .md li { margin: 4px 0; }
+.md li.task { list-style: none; margin-left: -18px; }
 .md code { background: #232631; border-radius: 6px; padding: 1px 6px; font-size: 14px; color: #e8b66b; }
 .md pre { background: #17181d; border: 1px solid #262932; border-radius: 12px; padding: 14px; overflow-x: auto; margin: 12px 0; }
 .md pre code { background: none; padding: 0; color: #d6dae2; }
 .md a { color: #5b8def; text-decoration: none; }
+.md a.ilink { color: #6ea1ff; text-decoration: underline; text-decoration-color: rgba(110,161,255,.45); text-underline-offset: 3px; }
+.md a.code-link { text-decoration: none; }
+.md a.code-link code { background: rgba(91,141,239,.16); color: #9bc0ff; border: 1px solid rgba(91,141,239,.38); }
+.md a.code-link:active code { background: rgba(91,141,239,.3); }
 .md blockquote { border-left: 3px solid #343847; padding-left: 12px; color: #9aa1ae; margin: 12px 0; }
 .md hr { border: none; border-top: 1px solid #262932; margin: 16px 0; }
 .md strong { color: #fff; }
+.md .tbl { overflow-x: auto; margin: 12px 0; border: 1px solid #262932; border-radius: 12px; }
+.md table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.md th, .md td { padding: 8px 10px; border-bottom: 1px solid #22252e; text-align: left; vertical-align: top; }
+.md th { background: #171920; color: #eef0f4; font-weight: 600; }
+.md tr:last-child td { border-bottom: none; }
+
+/* просмотрщик кода */
+.codeview {
+  background: #14161c; border: 1px solid #262932; border-radius: 14px;
+  padding: 10px 0; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px; line-height: 1.5; color: #d6dae2; user-select: text; -webkit-user-select: text;
+}
+.codeview .cline { display: flex; padding: 0 12px; white-space: pre; min-width: max-content; }
+.codeview .ln {
+  flex: 0 0 auto; min-width: 38px; padding-right: 12px; text-align: right;
+  color: #4f5869; user-select: none; -webkit-user-select: none;
+}
+.codeview .lc { flex: 1; }
+.tok-kw { color: #c792ea; }
+.tok-str { color: #9ccc65; }
+.tok-cm { color: #6c7789; font-style: italic; }
+.tok-num { color: #f78c6c; }
+.tok-dec { color: #82aaff; }
 
 /* команды */
 .cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
@@ -230,10 +291,27 @@ nav button.on { background: #232631; color: #eef0f4; border-color: #343847; }
 "use strict";
 var MAX = (function(){ try { return window.WebApp || null; } catch(e){ return null; } })();
 function haptic(t){ try { MAX && MAX.HapticFeedback && MAX.HapticFeedback[t] && MAX.HapticFeedback[t]("light"); } catch(e){} }
+var backBtnBound = false;
+function syncBackButton(){
+  var show = !!state.screen;
+  fabBack.classList.toggle("show", show);
+  try {
+    if(MAX && MAX.BackButton){
+      if(show && MAX.BackButton.show) MAX.BackButton.show();
+      else if(!show && MAX.BackButton.hide) MAX.BackButton.hide();
+    }
+  } catch(e){}
+}
 function safeArea(){
   try { if (MAX && MAX.ready) MAX.ready(); } catch(e){}
   /* свайп вниз по окну сворачивает мини-апп в MAX — отключаем: вертикальные свайпы нужны для листания дней (владелец 30.11 21:52) */
   try { if (MAX && MAX.disableVerticalSwipes) { var r = MAX.disableVerticalSwipes(); if (r && r.catch) r.catch(function(){}); } } catch(e){}
+  try {
+    if(!backBtnBound && MAX && MAX.BackButton && MAX.BackButton.onClick){
+      MAX.BackButton.onClick(goBack);
+      backBtnBound = true;
+    }
+  } catch(e){}
 }
 
 var TABS = ["Сегодня", "Команды", "Проект", "Экономика", "Календарь", "Дневник", "Нагрузка"];
@@ -245,18 +323,74 @@ var $ = function(s){ return document.querySelector(s); };
 var screens = { today: $("#scr-today"), commands: $("#scr-commands"), project: $("#scr-project"), test1: $("#scr-test1"), test2: $("#scr-test2"), test3: $("#scr-test3"), load: $("#scr-load") };
 var fabBack = $("#fabBack"), title = $("#title"), hint = $("#hint");
 
-/* ---------- md-рендер ---------- */
+/* ---------- md-рендер и код ---------- */
 function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-function inline(s){
-  s = esc(s);
-  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  return s;
+function escAttr(s){ return esc(s).replace(/"/g,"&quot;"); }
+function slugify(text){
+  var s = String(text||"").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[`*_~]/g, "");
+  return s.toLowerCase().replace(/[^a-zа-яё0-9\s-]/gi, "").trim().replace(/\s+/g, "-");
 }
-function renderMd(src){
-  var lines = src.split("\n"), html = [], list = null, inCode = false, buf = [];
+function renderLinkHtml(labelHtml, href, currentPath, isCode){
+  var res = resolveLink(href, currentPath);
+  if(!res) return null;
+  if(res.type === "file"){
+    return '<a href="#" class="'+(isCode?"code-link":"ilink")+'" data-open-file="'+escAttr(res.path)+'"' +
+      (res.anchor ? ' data-anchor="'+escAttr(res.anchor)+'"' : "") + '>'+labelHtml+'</a>';
+  }
+  if(res.type === "dir"){
+    return '<a href="#" class="'+(isCode?"code-link":"ilink")+'" data-open-dir="'+escAttr(res.id)+'">'+labelHtml+'</a>';
+  }
+  if(res.type === "anchor"){
+    return '<a href="#h-'+escAttr(slugify(res.anchor))+'" class="ilink" data-anchor="'+escAttr(res.anchor)+'">'+labelHtml+'</a>';
+  }
+  if(res.type === "tab"){
+    return '<a href="#" class="ilink" data-open-tab="'+res.tab+'">'+labelHtml+'</a>';
+  }
+  if(res.type === "ext"){
+    return '<a href="'+escAttr(res.href)+'" data-ext-href="'+escAttr(res.href)+'" target="_blank" rel="noopener noreferrer">'+labelHtml+'</a>';
+  }
+  return null;
+}
+function inline(s, currentPath){
+  var codes = [];
+  var raw = String(s||"").replace(/`([^`]+)`/g, function(_, code){
+    var idx = codes.length;
+    codes.push(code);
+    return "\u0000C" + idx + "\u0000";
+  });
+  var links = [];
+  raw = raw.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(full, lbl, href){
+    var idx = links.length;
+    links.push([lbl, href]);
+    return "\u0000L" + idx + "\u0000";
+  });
+  var out = esc(raw);
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  out = out.replace(/\u0000L(\d+)\u0000/g, function(_, i){
+    var pair = links[+i];
+    var inner = esc(pair[0]).replace(/\u0000C(\d+)\u0000/g, function(_, ci){ return '<code>'+esc(codes[+ci])+'</code>'; });
+    inner = inner.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    var a = renderLinkHtml(inner, pair[1], currentPath, false);
+    if(a) return a;
+    return esc("[" + pair[0] + "](" + pair[1] + ")");
+  });
+  out = out.replace(/\u0000C(\d+)\u0000/g, function(_, i){
+    var code = codes[+i];
+    var codeHtml = '<code>'+esc(code)+'</code>';
+    var a = renderLinkHtml(codeHtml, code, currentPath, true);
+    return a || codeHtml;
+  });
+  return out;
+}
+function splitTableRow(line){
+  var s = line.trim();
+  if(s.startsWith("|")) s = s.slice(1);
+  if(s.endsWith("|")) s = s.slice(0, -1);
+  return s.split("|").map(function(c){ return c.trim(); });
+}
+function renderMd(src, currentPath){
+  var lines = String(src||"").split("\n"), html = [], list = null, inCode = false, buf = [];
   function flushList(){ if(list){ html.push(list=="ul"?"</ul>":"</ol>"); list=null; } }
   function flushCode(){ if(inCode){ html.push("</code></pre>"); inCode=false; } }
   for(var i=0;i<lines.length;i++){
@@ -264,16 +398,117 @@ function renderMd(src){
     if(l.trim().startsWith("```")){ flushList(); flushCode(); inCode = !inCode; if(inCode){ html.push('<pre><code>'); buf=[]; } else { html.push(esc(buf.join("\n"))); } continue; }
     if(inCode){ buf.push(l); continue; }
     var m;
-    if((m = l.match(/^(#{1,4})\s+(.*)/))){ flushList(); var n=m[1].length; html.push('<h'+n+'>'+inline(m[2])+'</h'+n+'>'); }
+    if((m = l.match(/^(#{1,4})\s+(.*)/))){
+      flushList();
+      var n = m[1].length, sl = slugify(m[2]);
+      html.push('<h'+n+' id="h-'+escAttr(sl)+'" data-slug="'+escAttr(sl)+'">'+inline(m[2], currentPath)+'</h'+n+'>');
+    }
+    else if(l.indexOf("|") >= 0 && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i+1])){
+      flushList();
+      var hdr = splitTableRow(l);
+      i += 2;
+      var rows = [];
+      while(i < lines.length && lines[i].trim() !== "" && lines[i].indexOf("|") >= 0){
+        rows.push(splitTableRow(lines[i]));
+        i++;
+      }
+      i--;
+      var th = '<thead><tr>' + hdr.map(function(c){ return '<th>'+inline(c, currentPath)+'</th>'; }).join("") + '</tr></thead>';
+      var tb = rows.length ? '<tbody>' + rows.map(function(r){
+        return '<tr>' + hdr.map(function(_, ci){ return '<td>'+inline(r[ci] || "", currentPath)+'</td>'; }).join("") + '</tr>';
+      }).join("") + '</tbody>' : "";
+      html.push('<div class="tbl"><table>'+th+tb+'</table></div>');
+    }
     else if(l.trim()===""){ flushList(); }
     else if(l.trim()==="---"){ flushList(); html.push('<hr>'); }
-    else if((m = l.match(/^\s*[-*]\s+(.*)/))){ if(list!=="ul"){ flushList(); html.push('<ul>'); list="ul"; } html.push('<li>'+inline(m[1])+'</li>'); }
-    else if((m = l.match(/^\s*\d+\.\s+(.*)/))){ if(list!=="ol"){ flushList(); html.push('<ol>'); list="ol"; } html.push('<li>'+inline(m[1])+'</li>'); }
-    else if((m = l.match(/^>\s?(.*)/))){ flushList(); html.push('<blockquote>'+inline(m[1])+'</blockquote>'); }
-    else { flushList(); html.push('<p>'+inline(l)+'</p>'); }
+    else if((m = l.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*)/))){
+      if(list!=="ul"){ flushList(); html.push('<ul>'); list="ul"; }
+      var chk = m[1].toLowerCase() === "x" ? "☑ " : "☐ ";
+      html.push('<li class="task">'+chk+inline(m[2], currentPath)+'</li>');
+    }
+    else if((m = l.match(/^\s*[-*]\s+(.*)/))){ if(list!=="ul"){ flushList(); html.push('<ul>'); list="ul"; } html.push('<li>'+inline(m[1], currentPath)+'</li>'); }
+    else if((m = l.match(/^\s*\d+\.\s+(.*)/))){ if(list!=="ol"){ flushList(); html.push('<ol>'); list="ol"; } html.push('<li>'+inline(m[1], currentPath)+'</li>'); }
+    else if((m = l.match(/^>\s?(.*)/))){ flushList(); html.push('<blockquote>'+inline(m[1], currentPath)+'</blockquote>'); }
+    else { flushList(); html.push('<p>'+inline(l, currentPath)+'</p>'); }
   }
   flushList(); flushCode();
   return html.join("\n");
+}
+var PY_KW = /^(def|class|return|if|elif|else|for|while|in|not|and|or|is|None|True|False|import|from|as|try|except|finally|with|raise|pass|break|continue|lambda|yield|async|await)$/;
+function hlPyLine(line){
+  var out = "", i = 0, n = line.length;
+  while(i < n){
+    var ch = line[i];
+    if(ch === "#"){ out += '<span class="tok-cm">'+esc(line.slice(i))+'</span>'; break; }
+    if(ch === "@" && (i === 0 || /^\s+$/.test(line.slice(0, i)))){
+      var mdec = line.slice(i).match(/^@[A-Za-z0-9_.]+/);
+      if(mdec){ out += '<span class="tok-dec">'+esc(mdec[0])+'</span>'; i += mdec[0].length; continue; }
+    }
+    if(ch === '"' || ch === "'"){
+      var q = ch, triple = line.slice(i, i + 3) === q + q + q, j = i + (triple ? 3 : 1);
+      while(j < n){
+        if(line[j] === "\\"){ j += 2; continue; }
+        if(triple){ if(line.slice(j, j + 3) === q + q + q){ j += 3; break; } j++; }
+        else { if(line[j] === q){ j++; break; } j++; }
+      }
+      out += '<span class="tok-str">'+esc(line.slice(i, j))+'</span>';
+      i = j; continue;
+    }
+    if(/[A-Za-z_]/.test(ch)){
+      var mw = line.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/)[0];
+      out += PY_KW.test(mw) ? '<span class="tok-kw">'+esc(mw)+'</span>' : esc(mw);
+      i += mw.length; continue;
+    }
+    if(/\d/.test(ch)){
+      var mn = line.slice(i).match(/^(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)/)[0];
+      out += '<span class="tok-num">'+esc(mn)+'</span>';
+      i += mn.length; continue;
+    }
+    out += esc(ch); i++;
+  }
+  return out;
+}
+function hlJsonLine(line){
+  var out = "", i = 0, n = line.length;
+  while(i < n){
+    var ch = line[i];
+    if(ch === '"'){
+      var j = i + 1;
+      while(j < n){
+        if(line[j] === "\\"){ j += 2; continue; }
+        if(line[j] === '"'){ j++; break; }
+        j++;
+      }
+      var tok = line.slice(i, j), isKey = /^\s*:/.test(line.slice(j));
+      out += '<span class="'+(isKey?"tok-dec":"tok-str")+'">'+esc(tok)+'</span>';
+      i = j; continue;
+    }
+    var mnum = line.slice(i).match(/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/);
+    if(mnum && (i === 0 || /[\s:,\[{]/.test(line[i-1]))){
+      out += '<span class="tok-num">'+esc(mnum[0])+'</span>'; i += mnum[0].length; continue;
+    }
+    var mkw = line.slice(i).match(/^(?:true|false|null)\b/);
+    if(mkw && (i === 0 || /[\s:,\[{]/.test(line[i-1]))){
+      out += '<span class="tok-kw">'+mkw[0]+'</span>'; i += mkw[0].length; continue;
+    }
+    out += esc(ch); i++;
+  }
+  return out;
+}
+function hlUnitLine(line){
+  var tr = line.trim();
+  if(tr.startsWith("#") || tr.startsWith(";")) return '<span class="tok-cm">'+esc(line)+'</span>';
+  if(/^\[[^\]]+\]$/.test(tr)) return '<span class="tok-dec">'+esc(line)+'</span>';
+  var eq = line.indexOf("=");
+  if(eq > 0) return '<span class="tok-kw">'+esc(line.slice(0, eq))+'</span>='+esc(line.slice(eq + 1));
+  return esc(line);
+}
+function renderCode(src, path, kind){
+  var lines = String(src||"").split("\n");
+  var hl = kind === "py" ? hlPyLine : kind === "json" ? hlJsonLine : kind === "unit" ? hlUnitLine : esc;
+  return '<div class="codeview">' + lines.map(function(line, idx){
+    return '<div class="cline"><span class="ln">'+(idx+1)+'</span><span class="lc">'+(line ? hl(line) : " ")+'</span></div>';
+  }).join("") + '</div>';
 }
 
 /* ---------- замкнутая рулетка: табы ---------- */
@@ -393,8 +628,14 @@ function goTab(i, dir, btn){
   if(!btn){ var left = navReveal(to, delta > 0 ? 1 : -1); if(left !== null) glideNav(left); }
   title.textContent = TABS[to]; hint.textContent = (to === 0 && state.day && cache.data && dayIndex(cache.data) >= 0)
     ? shortDay(cache.data.days[dayIndex(cache.data) + state.day]) : "";
-  fabBack.classList.remove("show");
-  state.screen = null;
+  if(to === 2 && proj.current){
+    state.screen = "file";
+    title.textContent = fileDisplayTitle(proj.current.path);
+    hint.textContent = "";
+  } else {
+    state.screen = null;
+  }
+  syncBackButton();
   if(to===0 && !state.todayLoaded) loadToday();
   if(to===1 && !state.cmdsLoaded) loadCommands();
   if(to===2 && !state.treeLoaded) loadTree();
@@ -415,9 +656,18 @@ function swipeArea(el){
   }
   return "other";
 }
+function isHorizScrollable(el){
+  while(el && el !== document.body){
+    if(el.classList && (el.classList.contains("codeview") || el.classList.contains("tbl") || el.tagName === "PRE")){
+      if(el.scrollWidth > el.clientWidth + 2) return true;
+    }
+    el = el.parentNode;
+  }
+  return false;
+}
 document.addEventListener("touchstart", function(e){
   var t = e.touches[0];
-  touch = { x: t.clientX, y: t.clientY, area: swipeArea(e.target) };
+  touch = { x: t.clientX, y: t.clientY, area: swipeArea(e.target), horizScroll: isHorizScrollable(e.target) };
   if(state.tab === 0 && !state.screen){   /* край ленты — в момент касания, а не после прокрутки */
     var sc = screens.today;
     touch.top = sc.scrollTop <= 1;
@@ -436,6 +686,7 @@ document.addEventListener("touchend", function(e){
     else if(dy > 0 && t0.top) shiftDay(-1);
     return;
   }
+  if(t0.horizScroll) return;
   if(Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
   if(area !== "screens") return;   /* свайп по табам/шапке листает только нижнюю рулетку, экраны не трогает */
   if(state.screen){ if(dx > 0) goBack(); return; }
@@ -444,7 +695,7 @@ document.addEventListener("touchend", function(e){
 }, {passive:true});
 
 function backToRoot(){
-  if(state.tab === 2) closeFile();
+  if(state.tab === 2) closeFileToTree();
   else if(state.tab === 1) backToCommands();
 }
 function refreshCurrent(){
@@ -456,7 +707,7 @@ function refreshCurrent(){
   else if(state.tab === 4){ loadDash("cal"); }
   else if(state.tab === 5){ loadDash("diary"); }
   else if(state.tab === 6){ loadDash("apparat"); }
-  else if(state.tab === 2){ state.treeLoaded = false; loadTree(); }
+  else if(state.tab === 2){ proj.current = null; proj.stack = []; state.screen = null; syncBackButton(); title.textContent = TABS[2]; state.treeLoaded = false; loadTree(); }
 }
 /* ---------- кнопка «назад» ---------- */
 function goBack(){
@@ -465,29 +716,205 @@ function goBack(){
 }
 fabBack.addEventListener("click", function(){ goBack(); });
 
-/* ---------- Проект: дерево ---------- */
+/* ---------- Проект: дерево, чтение и ссылки ---------- */
 state.treeLoaded = false;
+var proj = { openDirs: {}, treeScroll: 0, stack: [], current: null, query: "", idx: null };
+var TAB_ALIASES = { today:0, commands:1, project:2, eco:3, cal:4, diary:5, load:6 };
+var KIND_ICONS = { md:"📄", py:"🐍", json:"🧾", unit:"⚙", text:"📃" };
+var KIND_NAMES = { md:"Markdown", py:"Python", json:"JSON", unit:"systemd", text:"Текст" };
+
+function fmtBytes(b){
+  if(b == null) return "";
+  return b < 1024 ? b + " Б" : (b / 1024).toFixed(b < 10240 ? 1 : 0).replace(".", ",") + " КБ";
+}
+function fileKindFromPath(path){
+  var p = String(path||"").toLowerCase();
+  if(p.endsWith(".md")) return "md";
+  if(p.endsWith(".py")) return "py";
+  if(p.endsWith(".json")) return "json";
+  if(p.endsWith(".service") || p.endsWith(".timer")) return "unit";
+  return "text";
+}
+function fileDisplayTitle(path){
+  var meta = proj.idx && proj.idx.fileMeta[path];
+  if(meta && meta.label) return meta.label;
+  var base = String(path||"").split("/").pop();
+  return base.endsWith(".md") ? base.slice(0, -3) : base;
+}
+function treeFromLegacy(m){
+  return (m.sections || []).map(function(sec, idx){
+    return {
+      type: "dir", id: "sec-" + idx, name: sec.title, icon: "📁", open: idx === 0,
+      children: (sec.files || []).map(function(f){
+        var p = typeof f === "string" ? f : f.path;
+        var nm = typeof f === "string" ? f : f.name;
+        return { type: "file", name: nm, label: nm.replace(/\.md$/,""), path: p, kind: fileKindFromPath(p) };
+      })
+    };
+  });
+}
+function countFilesInDir(node){
+  var c = 0;
+  (node.children || []).forEach(function(ch){ c += ch.type === "dir" ? countFilesInDir(ch) : 1; });
+  return c;
+}
+function buildProjIndex(m){
+  var tree = (m && m.tree && m.tree.length) ? m.tree : treeFromLegacy(m || {});
+  var idx = {
+    tree: tree, dirById: {}, dirParents: {}, dirByAlias: {},
+    fileTrail: {}, fileMeta: {}, byBase: {}, allFiles: []
+  };
+  var hadOpen = Object.keys(proj.openDirs).length > 0;
+  function walk(node, parents){
+    if(node.type === "dir"){
+      idx.dirById[node.id] = node;
+      idx.dirParents[node.id] = parents.map(function(p){ return p.id; });
+      if(!hadOpen && node.open) proj.openDirs[node.id] = true;
+      var als = [node.id, node.id + "/"].concat(node.aliases || []);
+      als.forEach(function(a){ idx.dirByAlias[String(a).toLowerCase()] = node.id; });
+      (node.children || []).forEach(function(ch){ walk(ch, parents.concat([{ id: node.id, name: node.name }])); });
+    } else if(node.type === "file"){
+      idx.fileTrail[node.path] = parents;
+      idx.fileMeta[node.path] = node;
+      var base = node.path.split("/").pop();
+      if(!idx.byBase[base]) idx.byBase[base] = [];
+      idx.byBase[base].push(node.path);
+      idx.allFiles.push({
+        path: node.path, label: node.label || node.name, name: node.name,
+        kind: node.kind || fileKindFromPath(node.path), size: node.size,
+        trail: parents.map(function(p){ return p.name; }).join(" / ")
+      });
+    }
+  }
+  tree.forEach(function(n){ walk(n, []); });
+  proj.idx = idx;
+  return idx;
+}
+function normRelPath(baseDir, rel){
+  var parts = (baseDir ? baseDir.split("/") : []).concat(String(rel||"").split("/"));
+  var out = [];
+  for(var i=0;i<parts.length;i++){
+    var p = parts[i];
+    if(!p || p === ".") continue;
+    if(p === ".."){ if(out.length) out.pop(); continue; }
+    out.push(p);
+  }
+  return out.join("/");
+}
+function resolveLink(raw, currentPath){
+  var s = String(raw || "").trim();
+  if(!s) return null;
+  if(s.startsWith("#")) return { type: "anchor", anchor: s.slice(1) };
+  if(s.startsWith("tab:")){
+    var tn = s.slice(4).toLowerCase();
+    return TAB_ALIASES[tn] !== undefined ? { type: "tab", tab: TAB_ALIASES[tn] } : null;
+  }
+  if(/^https?:\/\//i.test(s)) return { type: "ext", href: s };
+  if(s.startsWith("file:///root/organizer/")) s = s.slice("file:///root/organizer/".length);
+  else if(/^[a-z]+:\/\//i.test(s) || s.startsWith("/")) return null;
+
+  var hash = s.indexOf("#"), anchor = "";
+  if(hash >= 0){ anchor = s.slice(hash + 1); s = s.slice(0, hash); }
+  s = s.replace(/^\.\//, "");
+  if(!s) return anchor ? { type: "anchor", anchor: anchor } : null;
+
+  var data = filesCache.data, files = (data && data.files) || {}, idx = proj.idx;
+  var cur = currentPath || "", curDir = cur.indexOf("/") >= 0 ? cur.slice(0, cur.lastIndexOf("/")) : "";
+  var isMem = cur.startsWith("private/memory/");
+  var normCur = curDir ? normRelPath(curDir, s) : "";
+  var normRoot = normRelPath("", s);
+  var cands = [];
+  if(isMem){
+    if(normCur && normCur.startsWith("private/memory/")) cands.push(normCur);
+    cands.push("private/memory/" + normRoot);
+    if(normCur) cands.push(normCur);
+  }
+  cands.push(normRoot);
+  if(normCur) cands.push(normCur);
+  if(!isMem) cands.push("private/memory/" + normRoot);
+  if(normRoot === "CLAUDE.md" || normRoot === "GEMINI.md") cands.push("AGENTS.md");
+
+  for(var i=0;i<cands.length;i++){
+    if(files[cands[i]] !== undefined) return { type: "file", path: cands[i], anchor: anchor };
+  }
+  if(idx){
+    var dtok = normRoot.endsWith("/") ? normRoot : normRoot + "/";
+    var dcands = isMem ? ["private/memory/" + dtok, dtok] : [dtok, "private/memory/" + dtok];
+    if(normCur){
+      var dcur = normCur.endsWith("/") ? normCur : normCur + "/";
+      dcands.unshift(dcur);
+    }
+    for(var j=0;j<dcands.length;j++){
+      var did = idx.dirByAlias[dcands[j].toLowerCase()];
+      if(did) return { type: "dir", id: did };
+    }
+    if(s.indexOf("/") < 0 && idx.byBase[s] && idx.byBase[s].length === 1){
+      return { type: "file", path: idx.byBase[s][0], anchor: anchor };
+    }
+  }
+  return null;
+}
+
+function renderDirNode(node){
+  if(node.type === "file"){
+    var kind = node.kind || fileKindFromPath(node.path);
+    var ic = KIND_ICONS[kind] || "📄";
+    var lbl = node.label || node.name;
+    var sz = node.size != null ? '<span class="sz">'+fmtBytes(node.size)+'</span>' : "";
+    return '<div class="tree-file" data-open-file="'+escAttr(node.path)+'"><span class="doc">'+ic+'</span><span class="fname">'+esc(lbl)+'</span>'+sz+'</div>';
+  }
+  var open = !!proj.openDirs[node.id];
+  var cnt = countFilesInDir(node);
+  var children = (node.children || []).map(renderDirNode).join("");
+  return '<div class="tree-dir'+(open?" open":"")+'" data-dir-id="'+escAttr(node.id)+'">' +
+    '<div class="tree-row"><span class="ic">'+(node.icon||"📁")+'</span><span class="name">'+esc(node.name)+'</span>' +
+    '<span class="cnt">'+cnt+'</span><span class="chev">›</span></div>' +
+    '<div class="tree-children">'+children+'</div></div>';
+}
+function renderSearchResults(idx, q){
+  var low = q.toLowerCase();
+  var hits = idx.allFiles.filter(function(f){
+    return f.label.toLowerCase().indexOf(low) >= 0 || f.path.toLowerCase().indexOf(low) >= 0;
+  });
+  if(!hits.length) return '<div class="empty">Ничего не найдено по «'+esc(q)+'»</div>';
+  return hits.slice(0, 60).map(function(f){
+    var ic = KIND_ICONS[f.kind] || "📄";
+    var sz = f.size != null ? '<span class="sz">'+fmtBytes(f.size)+'</span>' : "";
+    return '<div class="tree-file" data-open-file="'+escAttr(f.path)+'"><span class="doc">'+ic+'</span>' +
+      '<span class="fname">'+esc(f.label)+'<span class="fpath">'+esc(f.path)+'</span></span>'+sz+'</div>';
+  }).join("");
+}
+function renderTreeView(m){
+  var idx = buildProjIndex(m);
+  var q = proj.query.trim();
+  var searchHtml = '<div class="proj-search"><input id="projSearch" type="search" autocomplete="off" placeholder="Поиск файла или пути…" value="'+escAttr(proj.query)+'">' +
+    (q ? '<button type="button" id="projClear">✕</button>' : "") + '</div>';
+  var body = q ? renderSearchResults(idx, q) : idx.tree.map(renderDirNode).join("");
+  screens.project.innerHTML = searchHtml + body + stamp(m);
+  var inp = screens.project.querySelector("#projSearch");
+  if(inp){
+    inp.addEventListener("input", function(){
+      var pos = inp.selectionStart;
+      proj.query = inp.value;
+      renderTreeView(filesCache.data);
+      var ni = screens.project.querySelector("#projSearch");
+      if(ni){ ni.focus(); try { ni.setSelectionRange(pos, pos); } catch(e){} }
+    });
+  }
+  var clr = screens.project.querySelector("#projClear");
+  if(clr) clr.addEventListener("click", function(){ proj.query = ""; renderTreeView(filesCache.data); });
+}
 function loadTree(){
   state.treeLoaded = true;
   var el = screens.project;
   if(!filesCache.data) el.innerHTML = '<div class="loading">Загрузка…</div>';
   loadFiles(state.forceReload).then(function(m){
     state.forceReload = false;
-    var html = m.sections.map(function(sec){
-      var files = sec.files.map(function(f){
-        var name = typeof f === "string" ? f : f.name;
-        var path = typeof f === "string" ? f : f.path;
-        return '<div class="file" data-path="'+esc(path)+'"><span class="doc">📄</span>'+esc(name.replace(/\.md$/,""))+'</div>';
-      }).join("");
-      return '<div class="folder"><div class="frow"><span>📁</span>'+esc(sec.title)+'<span class="chev">›</span></div><div class="files">'+files+'</div></div>';
-    }).join("");
-    screens.project.innerHTML = html + stamp(m);
-    screens.project.querySelectorAll(".folder > .frow").forEach(function(row){
-      row.addEventListener("click", function(){ row.parentNode.classList.toggle("open"); haptic("selection"); });
-    });
-    screens.project.querySelectorAll(".file").forEach(function(f){
-      f.addEventListener("click", function(){ openFile(f.dataset.path); });
-    });
+    if(state.screen === "file" && proj.current && m.files[proj.current.path] !== undefined){
+      openFile(proj.current.path, { restoreScroll: screens.project.scrollTop });
+      return;
+    }
+    renderTreeView(m);
   }, function(err){
     state.forceReload = false; state.treeLoaded = false;
     if(err === "nokey" || err === "badkey") keyForm(el, err === "badkey");
@@ -495,24 +922,145 @@ function loadTree(){
   });
 }
 
-function openFile(path){
+function scrollToAnchor(container, anchor){
+  if(!anchor) return;
+  var target = slugify(decodeURIComponent(anchor));
+  var hs = container.querySelectorAll("[data-slug]");
+  var found = null;
+  for(var i=0;i<hs.length;i++){
+    var sl = hs[i].getAttribute("data-slug");
+    if(sl === target){ found = hs[i]; break; }
+    if(!found && (sl.indexOf(target) === 0 || target.indexOf(sl) === 0)) found = hs[i];
+  }
+  if(found) found.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function renderDocBar(path, text){
+  var idx = proj.idx, trail = (idx && idx.fileTrail[path]) || [];
+  var kind = (idx && idx.fileMeta[path] && idx.fileMeta[path].kind) || fileKindFromPath(path);
+  var linesN = String(text||"").split("\n").length;
+  var crumbs = ['<span class="crumb" data-proj-tree="1">Проект</span>'].concat(trail.map(function(p){
+    return '<span class="sep">›</span><span class="crumb" data-open-dir="'+escAttr(p.id)+'">'+esc(p.name)+'</span>';
+  })).join("");
+  var sz = (idx && idx.fileMeta[path] && idx.fileMeta[path].size != null) ? idx.fileMeta[path].size : text.length;
+  return '<div class="doc-bar">' +
+    '<div class="doc-actions"><button type="button" class="doc-back" data-proj-back="1">‹ Назад</button>' +
+    (proj.stack.length ? '<button type="button" class="doc-tree" data-proj-tree="1">🗂 К дереву</button>' : "") + '</div>' +
+    '<div class="doc-crumbs">'+crumbs+'</div>' +
+    '<div class="doc-meta">'+esc(path)+' · '+(KIND_NAMES[kind]||kind)+' · '+fmtBytes(sz)+' · '+linesN+' стр.</div></div>';
+}
+function openFile(path, opts){
+  opts = opts || {};
+  if(opts.fromTree){ proj.treeScroll = screens.project.scrollTop; proj.stack = []; }
+  else if(opts.fromLink && proj.current && proj.current.path !== path){
+    proj.stack.push({ path: proj.current.path, scrollTop: screens.project.scrollTop });
+  }
+  proj.current = { path: path };
   state.screen = "file";
-  fabBack.classList.add("show"); hint.textContent = "";
-  title.textContent = path.replace(/\.md$/,"").split("/").pop();
-  screens.project.innerHTML = '<div class="md"><div class="loading">Загрузка…</div></div>';
+  syncBackButton(); hint.textContent = "";
+  title.textContent = fileDisplayTitle(path);
+  if(!filesCache.data) screens.project.innerHTML = '<div class="md"><div class="loading">Загрузка…</div></div>';
   loadFiles(false).then(function(m){
+    buildProjIndex(m);
     var t = m.files[path];
     if(t == null) throw 0;
-    screens.project.innerHTML = '<div class="md">'+renderMd(t)+'</div>';
-    screens.project.scrollTop = 0;
-  }).catch(function(){ screens.project.innerHTML = '<div class="md"><div class="empty">Файл не загрузился. Назад — и ещё раз.</div></div>'; });
+    title.textContent = fileDisplayTitle(path);
+    var kind = (proj.idx && proj.idx.fileMeta[path] && proj.idx.fileMeta[path].kind) || fileKindFromPath(path);
+    var body = kind === "md" ? '<div class="md">'+renderMd(t, path)+'</div>' : renderCode(t, path, kind);
+    screens.project.innerHTML = renderDocBar(path, t) + body;
+    if(opts.restoreScroll != null) screens.project.scrollTop = opts.restoreScroll;
+    else {
+      screens.project.scrollTop = 0;
+      if(opts.anchor) scrollToAnchor(screens.project, opts.anchor);
+    }
+  }).catch(function(){
+    screens.project.innerHTML = '<div class="doc-bar"><div class="doc-actions"><button type="button" class="doc-back" data-proj-back="1">‹ Назад</button></div></div><div class="empty">Файл не загрузился. Назад — и ещё раз.</div>';
+  });
   haptic("impact");
 }
-function closeFile(){
-  state.screen = null; state.treeLoaded = false;
-  fabBack.classList.remove("show"); title.textContent = TABS[state.tab];
-  loadTree();
+function closeFileToTree(){
+  proj.current = null; proj.stack = [];
+  state.screen = null; syncBackButton();
+  title.textContent = TABS[2];
+  if(filesCache.data){
+    state.treeLoaded = true;
+    renderTreeView(filesCache.data);
+    screens.project.scrollTop = proj.treeScroll || 0;
+  } else {
+    state.treeLoaded = false;
+    loadTree();
+  }
 }
+function closeFile(){
+  if(proj.stack.length > 0){
+    var prev = proj.stack.pop();
+    openFile(prev.path, { restoreScroll: prev.scrollTop });
+    return;
+  }
+  closeFileToTree();
+}
+function openDirInTree(dirId){
+  proj.current = null; proj.stack = []; proj.query = "";
+  state.screen = null; syncBackButton();
+  title.textContent = TABS[2];
+  var go = function(m){
+    var idx = buildProjIndex(m);
+    (idx.dirParents[dirId] || []).forEach(function(pid){ proj.openDirs[pid] = true; });
+    proj.openDirs[dirId] = true;
+    state.treeLoaded = true;
+    renderTreeView(m);
+    var node = screens.project.querySelector('[data-dir-id="'+dirId.replace(/"/g,'\\"')+'"]');
+    if(node){
+      node.scrollIntoView({ behavior: "smooth", block: "start" });
+      node.classList.add("tree-flash");
+      setTimeout(function(){ node.classList.remove("tree-flash"); }, 700);
+    }
+  };
+  if(filesCache.data) go(filesCache.data);
+  else loadFiles(false).then(go);
+  haptic("impact");
+}
+
+screens.project.addEventListener("click", function(e){
+  if(!e.target.closest) return;
+  var back = e.target.closest("[data-proj-back]");
+  if(back){ goBack(); return; }
+  var toTree = e.target.closest("[data-proj-tree]");
+  if(toTree){ closeFileToTree(); return; }
+  var dirLink = e.target.closest("[data-open-dir]");
+  if(dirLink){ e.preventDefault(); openDirInTree(dirLink.getAttribute("data-open-dir")); return; }
+  var tabLink = e.target.closest("[data-open-tab]");
+  if(tabLink){ e.preventDefault(); goTab(+tabLink.getAttribute("data-open-tab")); return; }
+  var fileLink = e.target.closest("[data-open-file]");
+  if(fileLink){
+    e.preventDefault();
+    var p = fileLink.getAttribute("data-open-file");
+    var anch = fileLink.getAttribute("data-anchor") || "";
+    if(fileLink.classList.contains("tree-file")) openFile(p, { fromTree: true });
+    else openFile(p, { fromLink: true, anchor: anch });
+    return;
+  }
+  var anchLink = e.target.closest("a[data-anchor]");
+  if(anchLink){
+    e.preventDefault();
+    scrollToAnchor(screens.project, anchLink.getAttribute("data-anchor"));
+    return;
+  }
+  var extLink = e.target.closest("a[data-ext-href]");
+  if(extLink){
+    var href = extLink.getAttribute("data-ext-href");
+    if(MAX && MAX.initData && typeof MAX.openLink === "function"){
+      try { MAX.openLink(href); e.preventDefault(); } catch(err){}
+    }
+    return;
+  }
+  var row = e.target.closest(".tree-row");
+  if(row){
+    var dir = row.parentNode, did = dir.getAttribute("data-dir-id");
+    var isOpen = dir.classList.toggle("open");
+    if(did) proj.openDirs[did] = isOpen;
+    haptic("selection");
+  }
+});
 
 /* ---------- Команды ---------- */
 state.cmdsLoaded = false;
@@ -537,7 +1085,7 @@ function loadCommands(){
 function runCommand(id){
   var c = COMMANDS.filter(function(x){ return x.id===id; })[0];
   state.screen = "command";
-  fabBack.classList.add("show");
+  syncBackButton();
   title.textContent = c.t; hint.textContent = "";
   if(id === "remind"){
     screens.commands.innerHTML = '<div class="result"><h2>'+esc(c.t)+'</h2><div class="empty">Напишите боту «напомни [текст] в [время]» — поставит сам.</div></div>';
@@ -552,7 +1100,7 @@ function runCommand(id){
 }
 function backToCommands(){
   state.screen = null; state.cmdsLoaded = false;
-  fabBack.classList.remove("show"); title.textContent = TABS[state.tab];
+  syncBackButton(); title.textContent = TABS[state.tab];
   loadCommands();
 }
 function renderResult(d){
